@@ -2559,3 +2559,32 @@ button {
   color: var(--ink);
   border-color: var(--accent-soft);
 }
+
+/* --- app settings dropdowns ---------------------------------------------------- */
+
+#app-settings select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#app-settings select:hover {
+  border-color: var(--accent-soft);
+}
+
+#app-settings select:focus {
+  outline: none;
+  border-color: var(--accent-soft);
+}
+
+#app-settings option {
+  background: var(--card);
+  color: var(--ink);
+}
