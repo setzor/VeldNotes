@@ -86,6 +86,29 @@ export function deleteEntry(notebook: string, date: string): Promise<boolean> {
   return invoke<boolean>("delete_entry", { notebook, date });
 }
 
+export interface TodoItem {
+  id: string;
+  text: string;
+  done: boolean;
+  completed_on: string | null;
+}
+
+export function listTodos(): Promise<TodoItem[]> {
+  return invoke<TodoItem[]>("list_todos");
+}
+
+export function addTodo(text: string): Promise<TodoItem> {
+  return invoke<TodoItem>("add_todo", { text });
+}
+
+export function setTodoDone(
+  id: string,
+  done: boolean,
+  date: string | null,
+): Promise<TodoItem[]> {
+  return invoke<TodoItem[]>("set_todo_done", { id, done, date });
+}
+
 export function listEntries(notebook: string): Promise<EntryMeta[]> {
   return invoke<EntryMeta[]>("list_entries", { notebook });
 }

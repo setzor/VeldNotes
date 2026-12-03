@@ -60,6 +60,18 @@
         <div id="toolbar"></div>
         <div id="editor-host"></div>
       </main>
+
+      <aside id="todo-panel" hidden>
+        <header id="todo-header">
+          <span id="todo-title">To-do</span>
+          <button id="todo-collapse" type="button" title="Hide to-do panel">&#8250;</button>
+        </header>
+        <ul id="todo-list"></ul>
+        <form id="todo-form">
+          <input id="todo-input" type="text" placeholder="Add a task&hellip;" maxlength="200" />
+        </form>
+      </aside>
+      <button id="todo-tab" type="button" title="Show to-do panel" hidden>&#9744;</button>
     </div>
 
     <div id="confirm-overlay" hidden>

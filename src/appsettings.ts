@@ -58,6 +58,9 @@ export function installAppSettings(cb: AppSettingsCallbacks): void {
     <label class="nb-field">Calendar starts on</label>
     <div id="as-weekday"></div>
 
+    <label class="nb-field">To-do panel</label>
+    <div id="as-todopanel"></div>
+
     <label class="nb-field">Default font</label>
     <select id="as-font"></select>
 
@@ -173,6 +176,20 @@ export function openAppSettings(): void {
     (v) => v === current.firstWeekday,
     (v) => {
       current.firstWeekday = v as AppSettings["firstWeekday"];
+      saveSettings(current);
+      callbacks?.onSettingsChanged(current);
+    },
+  );
+
+  group(
+    overlayEl.querySelector<HTMLElement>("#as-todopanel")!,
+    [
+      { value: true, label: "On" },
+      { value: false, label: "Off" },
+    ],
+    (v) => v === current.showTodoPanel,
+    (v) => {
+      current.showTodoPanel = v as boolean;
       saveSettings(current);
       callbacks?.onSettingsChanged(current);
     },
