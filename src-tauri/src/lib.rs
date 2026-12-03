@@ -22,6 +22,8 @@ pub fn run() {
             commands::list_todos,
             commands::add_todo,
             commands::set_todo_done,
+            commands::delete_todo,
+            commands::delete_completed_todos,
             commands::list_notebooks,
             commands::create_notebook,
             commands::rename_notebook,

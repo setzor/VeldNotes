@@ -109,6 +109,14 @@ export function setTodoDone(
   return invoke<TodoItem[]>("set_todo_done", { id, done, date });
 }
 
+export function deleteTodo(id: string): Promise<TodoItem[]> {
+  return invoke<TodoItem[]>("delete_todo", { id });
+}
+
+export function deleteCompletedTodos(): Promise<TodoItem[]> {
+  return invoke<TodoItem[]>("delete_completed_todos");
+}
+
 export function listEntries(notebook: string): Promise<EntryMeta[]> {
   return invoke<EntryMeta[]>("list_entries", { notebook });
 }
