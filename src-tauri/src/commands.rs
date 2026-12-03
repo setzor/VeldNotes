@@ -76,6 +76,18 @@ pub fn add_todo(state: State<'_, AppState>, text: String) -> Result<TodoItem, St
 }
 
 #[tauri::command]
+pub fn delete_todo(state: State<'_, AppState>, id: String) -> Result<Vec<TodoItem>, String> {
+    with_store(&state, |s| s.delete_todo(&id).map_err(|e| e.to_string()))
+}
+
+#[tauri::command]
+pub fn delete_completed_todos(state: State<'_, AppState>) -> Result<Vec<TodoItem>, String> {
+    with_store(&state, |s| {
+        s.delete_completed_todos().map_err(|e| e.to_string())
+    })
+}
+
+#[tauri::command]
 pub fn set_todo_done(
     state: State<'_, AppState>,
     id: String,

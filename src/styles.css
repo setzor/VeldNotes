@@ -2537,3 +2537,25 @@ button {
   color: var(--ink);
   border-color: var(--accent-soft);
 }
+
+#todo-clear-done {
+  flex: 0 0 auto;
+  margin: 0 10px 8px;
+  padding: 6px 10px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+#todo-clear-done[hidden] {
+  display: none;
+}
+
+#todo-clear-done:hover {
+  color: var(--ink);
+  border-color: var(--accent-soft);
+}

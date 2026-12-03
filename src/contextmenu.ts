@@ -35,11 +35,22 @@ export interface SidebarActions {
   goToday: () => void;
 }
 
+export interface TodoActions {
+  toggleDone: (id: string) => void;
+  addToToday: (id: string) => void;
+  deleteTodo: (id: string) => void;
+}
+
 let sidebarActions: SidebarActions | null = null;
+let todoActions: TodoActions | null = null;
 let getEditor: () => Editor | null = () => null;
 
 export function setSidebarActions(actions: SidebarActions): void {
   sidebarActions = actions;
+}
+
+export function setTodoActions(actions: TodoActions): void {
+  todoActions = actions;
 }
 
 export function setEditorAccessor(accessor: () => Editor | null): void {
@@ -81,6 +92,31 @@ function buildEntries(target: HTMLElement): MenuEntry[] {
       danger: true,
       run: () => deleteCanvas(getEditor(), canvas),
     });
+    return entries;
+  }
+
+  // --- to-do item context (before the editable branch: items hold a checkbox) --
+
+  const todoItem = target.closest<HTMLElement>(".todo-item");
+  const actions = todoActions;
+  if (todoItem && actions) {
+    const id = todoItem.dataset.todoId ?? "";
+    const done = todoItem.dataset.todoDone === "true";
+    entries.push(
+      {
+        label: done ? "Mark as incomplete" : "Mark as done",
+        run: () => actions.toggleDone(id),
+      },
+      {
+        label: "Add to today's note",
+        run: () => actions.addToToday(id),
+      },
+      {
+        label: "Delete",
+        danger: true,
+        run: () => actions.deleteTodo(id),
+      },
+    );
     return entries;
   }
 

@@ -259,6 +259,27 @@ impl Store {
         Ok(todo)
     }
 
+    pub fn delete_todo(&self, id: &str) -> std::io::Result<Vec<TodoItem>> {
+        let mut todos = self.read_todos()?;
+        let before = todos.len();
+        todos.retain(|t| t.id != id);
+        if todos.len() == before {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "task not found",
+            ));
+        }
+        self.write_todos(&todos)?;
+        Ok(todos)
+    }
+
+    pub fn delete_completed_todos(&self) -> std::io::Result<Vec<TodoItem>> {
+        let mut todos = self.read_todos()?;
+        todos.retain(|t| !t.done);
+        self.write_todos(&todos)?;
+        Ok(todos)
+    }
+
     pub fn set_todo_done(
         &self,
         id: &str,
@@ -866,5 +887,35 @@ mod todo_tests {
 
         assert!(store.add_todo("   ").is_err());
         assert!(store.set_todo_done("nope", true, None).is_err());
+    }
+}
+
+#[cfg(test)]
+mod todo_delete_tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn store() -> (TempDir, Store) {
+        let tmp = TempDir::new().unwrap();
+        let store = Store::new(tmp.path().join("journal"));
+        store.init().unwrap();
+        (tmp, store)
+    }
+
+    #[test]
+    fn delete_todo_and_delete_completed() {
+        let (_tmp, store) = store();
+        let a = store.add_todo("one").unwrap();
+        let b = store.add_todo("two").unwrap();
+        let c = store.add_todo("three").unwrap();
+        store.set_todo_done(&a.id, true, Some("2026-12-03")).unwrap();
+        store.set_todo_done(&c.id, true, Some("2026-12-03")).unwrap();
+
+        let todos = store.delete_todo(&b.id).unwrap();
+        assert_eq!(todos.len(), 2);
+        assert!(store.delete_todo(&b.id).is_err());
+
+        let todos = store.delete_completed_todos().unwrap();
+        assert_eq!(todos.len(), 0);
     }
 }

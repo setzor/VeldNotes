@@ -1,6 +1,8 @@
 import type { Editor } from "@tiptap/core";
 import {
   addTodo,
+  deleteCompletedTodos,
+  deleteTodo,
   getEntry,
   listTodos,
   saveEntry,
@@ -8,6 +10,7 @@ import {
   todayDate,
   type TodoItem,
 } from "./api";
+import { setTodoActions } from "./contextmenu";
 import { shiftDate } from "./dates";
 import { loadSettings, saveSettings, type AppSettings } from "./settings";
 
@@ -32,6 +35,7 @@ let tabEl: HTMLButtonElement | null = null;
 let listEl: HTMLElement | null = null;
 let formEl: HTMLFormElement | null = null;
 let inputEl: HTMLInputElement | null = null;
+let clearDoneEl: HTMLButtonElement | null = null;
 
 export function installTodos(h: TodoHooks): void {
   hooks = h;
@@ -40,6 +44,31 @@ export function installTodos(h: TodoHooks): void {
   listEl = document.getElementById("todo-list");
   formEl = document.querySelector<HTMLFormElement>("#todo-form");
   inputEl = document.querySelector<HTMLInputElement>("#todo-input");
+  clearDoneEl = document.querySelector<HTMLButtonElement>("#todo-clear-done");
+
+  setTodoActions({
+    toggleDone: (id) => {
+      const todo = todos.find((t) => t.id === id);
+      if (todo) void onToggle(todo, !todo.done);
+    },
+    addToToday: (id) => {
+      const todo = todos.find((t) => t.id === id);
+      if (todo) void addToToday(todo);
+    },
+    deleteTodo: (id) => {
+      void (async () => {
+        todos = await deleteTodo(id);
+        render();
+      })();
+    },
+  });
+
+  clearDoneEl?.addEventListener("click", () => {
+    void (async () => {
+      todos = await deleteCompletedTodos();
+      render();
+    })();
+  });
 
   document
     .querySelector<HTMLButtonElement>("#todo-collapse")
@@ -104,11 +133,14 @@ function render(): void {
     empty.textContent = "No tasks yet — add one below.";
     listEl.appendChild(empty);
   }
+  if (clearDoneEl) clearDoneEl.hidden = !todos.some((t) => t.done);
 }
 
 function renderItem(todo: TodoItem): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "todo-item" + (todo.done ? " done" : "");
+  li.dataset.todoId = todo.id;
+  li.dataset.todoDone = String(todo.done);
 
   const label = document.createElement("label");
   label.className = "todo-label";
@@ -172,6 +204,31 @@ async function onToggle(todo: TodoItem, done: boolean): Promise<void> {
 
 function doneLineText(text: string): string {
   return `\u2611 ${text}`;
+}
+
+function todayLineText(todo: TodoItem): string {
+  return `${todo.done ? "\u2611" : "\u2610"} ${todo.text}`;
+}
+
+async function addToToday(todo: TodoItem): Promise<void> {
+  if (!hooks) return;
+  const line = todayLineText(todo);
+  const notebook = hooks.getNotebookId();
+  const editor = hooks.getEditor();
+  if (editor && hooks.getCurrentDate() === todayStr) {
+    editor.commands.insertContentAt(editor.state.doc.content.size, {
+      type: "paragraph",
+      content: [{ type: "text", text: line }],
+    });
+    return;
+  }
+  const payload = await getEntry(notebook, todayStr);
+  const doc = parseDoc(payload.content);
+  doc.content!.push({
+    type: "paragraph",
+    content: [{ type: "text", text: line }],
+  });
+  await saveEntry(notebook, todayStr, JSON.stringify(doc));
 }
 
 function parseDoc(content: string): DocNode {
