@@ -31,7 +31,9 @@ Grab the latest release from the **[Releases](https://github.com/setzor/VeldNote
 | 🐧 Linux (any distro) | `.AppImage` | `chmod +x VeldNotes_*.AppImage && ./VeldNotes_*.AppImage` |
 | 🐧 Debian / Ubuntu / Mint | `.deb` | `sudo dpkg -i VeldNotes_*.deb` (or double-click) |
 | 🐧 Fedora / RHEL / openSUSE | `.rpm` | `sudo rpm -i VeldNotes-*.rpm` (or `sudo dnf install VeldNotes-*.rpm`) |
-| 🪟 Windows | `.msi` | Double-click the `.msi` installer |
+| 🐧 Linux (Flatpak) | `.flatpak` | `flatpak install VeldNotes_*.flatpak` |
+| 🪟 Windows | `.msi` | Double-click the `.msi` installer (all-users, needs admin) |
+| 🪟 Windows | `.exe` | Double-click the `-setup.exe` — can install per-user into `%LOCALAPPDATA%` without admin |
 
 ## 🧺 Tech stack
 
