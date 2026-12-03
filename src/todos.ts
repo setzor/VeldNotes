@@ -165,6 +165,9 @@ async function onToggle(todo: TodoItem, done: boolean): Promise<void> {
     todos = await listTodos();
   }
   render();
+  if (done && listEl) {
+    listEl.scrollTop = listEl.scrollHeight;
+  }
 }
 
 function doneLineText(text: string): string {
