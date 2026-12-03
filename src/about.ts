@@ -1,0 +1,116 @@
+import { getVersion } from "@tauri-apps/api/app";
+import { openExternal } from "./api";
+
+const REPO = "setzor/VeldNotes";
+const REPO_URL = `https://github.com/${REPO}`;
+const RELEASES_URL = `${REPO_URL}/releases`;
+
+let overlayEl: HTMLDivElement | null = null;
+
+export function installAbout(): void {
+  overlayEl = document.createElement("div");
+  overlayEl.id = "about-overlay";
+  overlayEl.hidden = true;
+
+  const dialog = document.createElement("div");
+  dialog.id = "about-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", "About VeldNotes");
+  dialog.innerHTML = `
+    <div id="about-hero">&#128161;</div>
+    <div id="about-name">VeldNotes</div>
+    <div id="about-tagline">A cozy, local-first daily journaling app</div>
+    <p id="about-desc">
+      Your notes live in a plain folder on your own machine &mdash; never uploaded,
+      never locked in. Write, sketch and stick in photos, all offline.
+    </p>
+    <div id="about-made">Made with <span id="about-heart">&hearts;</span> by <a id="about-author" href="#">setzor</a></div>
+
+    <div id="about-version-row">
+      <span class="about-label">Version</span>
+      <span id="about-version">&hellip;</span>
+    </div>
+    <div id="about-update">Checking for updates&hellip;</div>
+
+    <div id="nb-actions">
+      <button id="about-download" type="button" hidden>Download update</button>
+      <button id="about-close" type="button">Close</button>
+    </div>
+  `;
+  overlayEl.appendChild(dialog);
+  document.body.appendChild(overlayEl);
+
+  overlayEl.addEventListener("mousedown", (event) => {
+    if (event.target === overlayEl) closeAbout();
+  });
+  dialog.querySelector("#about-close")?.addEventListener("click", closeAbout);
+  dialog.querySelector("#about-author")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    void openExternal(REPO_URL);
+  });
+  dialog
+    .querySelector<HTMLButtonElement>("#about-download")
+    ?.addEventListener("click", () => {
+      void openExternal(RELEASES_URL);
+    });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && overlayEl && !overlayEl.hidden) {
+      closeAbout();
+      event.stopPropagation();
+    }
+  });
+
+  void getVersion().then((version) => {
+    const el = dialog.querySelector("#about-version");
+    if (el) el.textContent = `v${version}`;
+    void checkForUpdate(version, dialog);
+  });
+}
+
+async function checkForUpdate(
+  current: string,
+  dialog: HTMLElement,
+): Promise<void> {
+  const statusEl = dialog.querySelector("#about-update");
+  const downloadEl = dialog.querySelector<HTMLButtonElement>("#about-download");
+  if (!statusEl) return;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${REPO}/releases/latest`,
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { tag_name?: unknown };
+    const latest = String(data.tag_name ?? "").replace(/^v/, "");
+    if (compareVersions(latest, current) > 0) {
+      statusEl.textContent = `A newer version is available: v${latest}`;
+      statusEl.classList.add("update-available");
+      if (downloadEl) downloadEl.hidden = false;
+    } else {
+      statusEl.textContent = "You're up to date \u2728";
+      statusEl.classList.add("up-to-date");
+    }
+  } catch {
+    statusEl.textContent = "Couldn't check for updates right now.";
+    statusEl.classList.add("update-unknown");
+  }
+}
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+export function openAbout(): void {
+  if (overlayEl) overlayEl.hidden = false;
+}
+
+export function closeAbout(): void {
+  if (overlayEl) overlayEl.hidden = true;
+}

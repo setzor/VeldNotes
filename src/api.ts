@@ -30,6 +30,10 @@ export function dataDir(): Promise<string> {
   return invoke<string>("data_dir");
 }
 
+export function openExternal(url: string): Promise<void> {
+  return invoke<void>("open_external", { url });
+}
+
 export function listNotebooks(): Promise<NotebookMeta[]> {
   return invoke<NotebookMeta[]>("list_notebooks");
 }

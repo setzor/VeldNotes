@@ -45,6 +45,7 @@ import { createToolbar, setToolbarNotebook } from "./toolbar";
 import { attachCoverTitleEditing } from "./covertitle";
 import { shouldSkipShortcut } from "./shortcuts";
 import { applyNotebookMeta } from "./notebookmeta";
+import { installAbout, openAbout } from "./about";
 import { installAppSettings, openAppSettings, getAppSettings } from "./appsettings";
 import type { AppSettings } from "./settings";
 import { applyDefaultFontStack, fontStack } from "./fonts";
@@ -86,6 +87,7 @@ const confirmBodyEl = document.querySelector<HTMLDivElement>("#confirm-body")!;
 const confirmOkEl = document.querySelector<HTMLButtonElement>("#confirm-ok")!;
 const confirmCancelEl = document.querySelector<HTMLButtonElement>("#confirm-cancel")!;
 const settingsBtnEl = document.querySelector<HTMLButtonElement>("#settings-btn")!;
+const aboutBtnEl = document.querySelector<HTMLButtonElement>("#about-btn")!;
 const toolbarEl = document.querySelector<HTMLDivElement>("#toolbar")!;
 const shelfPopEl = document.querySelector<HTMLDivElement>("#shelf-popover")!;
 const shelfGridEl = document.querySelector<HTMLDivElement>("#shelf-grid")!;
@@ -373,6 +375,8 @@ function applyEditorDefaults(): void {
   applyDefaultFontStack(fontStack(appSettings.editorFontId || "journal"));
 }
 
+installAbout();
+
 installAppSettings({
   onSettingsChanged: (updated) => {
     appSettings = updated;
@@ -392,6 +396,10 @@ applyEditorDefaults();
 
 settingsBtnEl.addEventListener("click", () => {
   openAppSettings();
+});
+
+aboutBtnEl.addEventListener("click", () => {
+  openAbout();
 });
 
 watchSystemMode(() => {
@@ -531,6 +539,7 @@ nextDayEl.addEventListener("click", () =>
 todayBtnEl.addEventListener("click", () => void openDate(todayStr));
 
 const OVERLAY_IDS = [
+  "about-overlay",
   "app-settings-overlay",
   "nb-settings-overlay",
   "prompt-overlay",
