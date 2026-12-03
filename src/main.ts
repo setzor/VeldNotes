@@ -52,7 +52,7 @@ import type { AppSettings } from "./settings";
 import { applyDefaultFontStack, fontStack } from "./fonts";
 import { installContextMenu, setEditorAccessor, setSidebarActions } from "./contextmenu";
 import { installNotebookSettings, openNotebookSettings } from "./notebooksettings";
-import { loadSubtitleFor, saveSubtitleFor } from "./subtitle";
+import { attachSubtitleEditing, loadSubtitleFor } from "./subtitle";
 import type { JSONContent } from "@tiptap/core";
 
 let currentDate = "";
@@ -288,20 +288,7 @@ attachCoverTitleEditing(coverBrandEl, {
   onReverted: () => {},
 });
 
-let subtitleEditNotebookId: string | null = null;
-
-coverSubEl.addEventListener("focus", () => {
-  subtitleEditNotebookId = activeNotebookId;
-});
-
-coverSubEl.addEventListener("blur", () => {
-  const editId = subtitleEditNotebookId;
-  subtitleEditNotebookId = null;
-  const value = (coverSubEl.textContent ?? "").trim();
-  if (editId && editId === activeNotebookId) {
-    saveSubtitleFor(editId, value);
-  }
-});
+attachSubtitleEditing(coverSubEl, () => activeNotebookId);
 
 document.addEventListener("click", (event) => {
   if (!shelfPopEl.hidden) {
