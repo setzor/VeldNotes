@@ -47,6 +47,7 @@ import { shouldSkipShortcut } from "./shortcuts";
 import { applyNotebookMeta } from "./notebookmeta";
 import { installAbout, openAbout } from "./about";
 import { applyTodoSettings, installTodos, refreshTodos } from "./todos";
+import { installStickerPicker } from "./stickers";
 import { installAppSettings, openAppSettings, getAppSettings } from "./appsettings";
 import type { AppSettings } from "./settings";
 import { applyDefaultFontStack, fontStack } from "./fonts";
@@ -370,6 +371,8 @@ installTodos({
   getCurrentDate: () => currentDate,
   getNotebookId: () => activeNotebookId,
 });
+
+installStickerPicker(() => editor);
 
 installAppSettings({
   onSettingsChanged: (updated) => {

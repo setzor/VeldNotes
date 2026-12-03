@@ -4,6 +4,7 @@ import { frostedPrompt } from "./prompt";
 import { setPasteNotebook } from "./paste";
 import { EDITOR_FONTS } from "./fonts";
 import { FONTSIZE_CHOICES } from "./settings";
+import { toggleStickerPicker } from "./stickers";
 
 let activeNotebook = "default";
 
@@ -240,6 +241,13 @@ const BUTTONS: ToolButton[] = [
     title: "Delete table",
     inTableOnly: true,
     run: (e) => e.chain().focus().deleteTable().run(),
+  },
+  {
+    id: "sticker",
+    label: "\u{1F3F7}\uFE0F",
+    title: "Add sticker",
+    separator: true,
+    run: () => toggleStickerPicker(),
   },
 ];
 

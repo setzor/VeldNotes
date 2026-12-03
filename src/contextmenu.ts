@@ -120,6 +120,40 @@ function buildEntries(target: HTMLElement): MenuEntry[] {
     return entries;
   }
 
+  // --- sticker context (inside the editor, but not text editing) ----------------
+
+  const stickerEl = target.closest<HTMLElement>(".entry-sticker");
+  if (stickerEl && inEditor) {
+    const editor = getEditor();
+    const pos = editor ? editor.view.posAtDOM(stickerEl, 0) : -1;
+    const stickerNode = pos >= 0 && editor ? editor.state.doc.nodeAt(pos) : null;
+    if (editor && pos >= 0 && stickerNode && stickerNode.type.name === "sticker") {
+      const setAttr = (attrs: Record<string, unknown>): void => {
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(pos, undefined, {
+            ...stickerNode.attrs,
+            ...attrs,
+          }),
+        );
+      };
+      entries.push(
+        { label: "Bring to front", run: () => setAttr({ z: 1 }) },
+        { label: "Send behind text", run: () => setAttr({ z: 0 }) },
+        {
+          label: "Delete sticker",
+          danger: true,
+          run: () =>
+            editor
+              .chain()
+              .focus()
+              .deleteRange({ from: pos, to: pos + stickerNode.nodeSize })
+              .run(),
+        },
+      );
+      return entries;
+    }
+  }
+
   if (editable || inEditor) {
     entries.push(
       { label: "Cut", run: () => void document.execCommand("cut") },

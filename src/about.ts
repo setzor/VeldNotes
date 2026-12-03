@@ -25,6 +25,7 @@ export function installAbout(): void {
       never locked in. Write, sketch and stick in photos, all offline.
     </p>
     <div id="about-made">Made with <span id="about-heart">&hearts;</span> by <a id="about-author" href="#">setzor</a></div>
+    <div id="about-stickers">Sticker art: <a id="about-twemoji" href="#">Twemoji</a> (CC BY 4.0)</div>
 
     <div id="about-version-row">
       <span class="about-label">Version</span>
@@ -47,6 +48,10 @@ export function installAbout(): void {
   dialog.querySelector("#about-author")?.addEventListener("click", (event) => {
     event.preventDefault();
     void openExternal(REPO_URL);
+  });
+  dialog.querySelector("#about-twemoji")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    void openExternal("https://twemoji.twitter.com/");
   });
   dialog
     .querySelector<HTMLButtonElement>("#about-download")
