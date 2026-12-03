@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::entry;
 use crate::media;
-use crate::store::{NotebookMeta, Store};
+use crate::store::{NotebookMeta, Store, TodoItem};
 
 pub struct AppState {
     pub store: Mutex<Store>,
@@ -63,6 +63,29 @@ pub fn today_date() -> String {
 #[tauri::command]
 pub fn data_dir(app: AppHandle) -> String {
     default_data_dir(&app).to_string_lossy().into_owned()
+}
+
+#[tauri::command]
+pub fn list_todos(state: State<'_, AppState>) -> Result<Vec<TodoItem>, String> {
+    with_store(&state, |s| s.list_todos().map_err(|e| e.to_string()))
+}
+
+#[tauri::command]
+pub fn add_todo(state: State<'_, AppState>, text: String) -> Result<TodoItem, String> {
+    with_store(&state, |s| s.add_todo(&text).map_err(|e| e.to_string()))
+}
+
+#[tauri::command]
+pub fn set_todo_done(
+    state: State<'_, AppState>,
+    id: String,
+    done: bool,
+    date: Option<String>,
+) -> Result<Vec<TodoItem>, String> {
+    with_store(&state, |s| {
+        s.set_todo_done(&id, done, date.as_deref())
+            .map_err(|e| e.to_string())
+    })
 }
 
 #[tauri::command]

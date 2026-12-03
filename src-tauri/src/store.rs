@@ -9,8 +9,11 @@ use crate::entry;
 use crate::media;
 
 const MANIFEST_FILE: &str = "notebooks.json";
+const TODOS_FILE: &str = "todos.json";
 const ID_CHARS: &str = "abcdefghijklmnopqrstuvwxyz0123456789-";
 const MAX_NOTEBOOKS: usize = 64;
+const MAX_TODOS: usize = 500;
+const MAX_TODO_TEXT: usize = 200;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NotebookMeta {
@@ -24,6 +27,21 @@ pub struct NotebookMeta {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Manifest {
     notebooks: Vec<NotebookMeta>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TodoItem {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+    #[serde(default)]
+    pub completed_on: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct TodosFile {
+    #[serde(default)]
+    todos: Vec<TodoItem>,
 }
 
 #[derive(Debug, Clone)]
@@ -171,6 +189,103 @@ impl Store {
 
     pub fn list_notebooks(&self) -> std::io::Result<Vec<NotebookMeta>> {
         Ok(self.read_manifest()?.notebooks)
+    }
+
+    fn todos_path(&self) -> PathBuf {
+        self.root.join(TODOS_FILE)
+    }
+
+    fn read_todos(&self) -> std::io::Result<Vec<TodoItem>> {
+        let path = self.todos_path();
+        if !path.exists() {
+            return Ok(Vec::new());
+        }
+        let raw = fs::read_to_string(&path)?;
+        let parsed: TodosFile =
+            serde_json::from_str(&raw).unwrap_or(TodosFile { todos: Vec::new() });
+        Ok(parsed.todos)
+    }
+
+    fn write_todos(&self, todos: &[TodoItem]) -> std::io::Result<()> {
+        let tmp = self.root.join(format!(".{TODOS_FILE}.tmp"));
+        let mut f = fs::File::create(&tmp)?;
+        let body = serde_json::to_string_pretty(&TodosFile {
+            todos: todos.to_vec(),
+        })?;
+        f.write_all(body.as_bytes())?;
+        f.sync_all()?;
+        fs::rename(&tmp, self.todos_path())?;
+        Ok(())
+    }
+
+    pub fn list_todos(&self) -> std::io::Result<Vec<TodoItem>> {
+        self.read_todos()
+    }
+
+    pub fn add_todo(&self, text: &str) -> std::io::Result<TodoItem> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "task text is empty",
+            ));
+        }
+        if text.chars().count() > MAX_TODO_TEXT {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "task text is too long",
+            ));
+        }
+        let mut todos = self.read_todos()?;
+        if todos.len() >= MAX_TODOS {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "too many tasks",
+            ));
+        }
+        let stamp = Local::now().format("%Y%m%d%H%M%S%3f");
+        let mut id = format!("todo-{stamp}");
+        while todos.iter().any(|t| t.id == id) {
+            id.push('x');
+        }
+        let todo = TodoItem {
+            id: id.clone(),
+            text: text.to_string(),
+            done: false,
+            completed_on: None,
+        };
+        todos.push(todo.clone());
+        self.write_todos(&todos)?;
+        Ok(todo)
+    }
+
+    pub fn set_todo_done(
+        &self,
+        id: &str,
+        done: bool,
+        date: Option<&str>,
+    ) -> std::io::Result<Vec<TodoItem>> {
+        let mut todos = self.read_todos()?;
+        let mut found = false;
+        for t in todos.iter_mut() {
+            if t.id == id {
+                t.done = done;
+                t.completed_on = if done {
+                    date.map(|d| d.to_string())
+                } else {
+                    None
+                };
+                found = true;
+            }
+        }
+        if !found {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "task not found",
+            ));
+        }
+        self.write_todos(&todos)?;
+        Ok(todos)
     }
 
     pub fn create_notebook(
@@ -708,5 +823,48 @@ mod tests {
         assert!(!store.save_entry("default", &d, "").unwrap());
         assert_eq!(store.read_entry("default", &d).unwrap(), None);
         assert!(!store.entries_dir("default").exists());
+    }
+}
+
+#[cfg(test)]
+mod todo_tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn store() -> (TempDir, Store) {
+        let tmp = TempDir::new().unwrap();
+        let store = Store::new(tmp.path().join("journal"));
+        store.init().unwrap();
+        (tmp, store)
+    }
+
+    #[test]
+    fn todos_roundtrip_and_done_date() {
+        let (_tmp, store) = store();
+        assert!(store.list_todos().unwrap().is_empty());
+
+        let t = store.add_todo("  water the plants  ").unwrap();
+        assert_eq!(t.text, "water the plants");
+        assert!(!t.done);
+        assert_eq!(t.completed_on, None);
+
+        let todos = store
+            .set_todo_done(&t.id, true, Some("2026-12-03"))
+            .unwrap();
+        assert_eq!(todos.len(), 1);
+        assert!(todos[0].done);
+        assert_eq!(todos[0].completed_on.as_deref(), Some("2026-12-03"));
+
+        // persists across reads
+        let todos = store.list_todos().unwrap();
+        assert_eq!(todos[0].completed_on.as_deref(), Some("2026-12-03"));
+
+        // undo clears the completion date
+        let todos = store.set_todo_done(&t.id, false, None).unwrap();
+        assert!(!todos[0].done);
+        assert_eq!(todos[0].completed_on, None);
+
+        assert!(store.add_todo("   ").is_err());
+        assert!(store.set_todo_done("nope", true, None).is_err());
     }
 }

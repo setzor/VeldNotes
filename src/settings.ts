@@ -3,6 +3,8 @@ export interface AppSettings {
   editorFontSize: number;
   editorFontId: string;
   firstWeekday: number | "locale";
+  showTodoPanel: boolean;
+  todoPanelCollapsed: boolean;
 }
 
 const KEY = "veldnotes.appsettings";
@@ -12,6 +14,8 @@ const DEFAULTS: AppSettings = {
   editorFontSize: 17,
   editorFontId: "journal",
   firstWeekday: "locale",
+  showTodoPanel: true,
+  todoPanelCollapsed: false,
 };
 
 function isSettings(v: unknown): v is AppSettings {
@@ -22,7 +26,9 @@ function isSettings(v: unknown): v is AppSettings {
     typeof s.editorFontSize === "number" &&
     (s.editorFontId === undefined || typeof s.editorFontId === "string") &&
     (s.firstWeekday === "locale" ||
-      (typeof s.firstWeekday === "number" && s.firstWeekday >= 0 && s.firstWeekday <= 6))
+      (typeof s.firstWeekday === "number" && s.firstWeekday >= 0 && s.firstWeekday <= 6)) &&
+    (s.showTodoPanel === undefined || typeof s.showTodoPanel === "boolean") &&
+    (s.todoPanelCollapsed === undefined || typeof s.todoPanelCollapsed === "boolean")
   );
 }
 

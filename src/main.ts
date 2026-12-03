@@ -46,6 +46,7 @@ import { attachCoverTitleEditing } from "./covertitle";
 import { shouldSkipShortcut } from "./shortcuts";
 import { applyNotebookMeta } from "./notebookmeta";
 import { installAbout, openAbout } from "./about";
+import { applyTodoSettings, installTodos, refreshTodos } from "./todos";
 import { installAppSettings, openAppSettings, getAppSettings } from "./appsettings";
 import type { AppSettings } from "./settings";
 import { applyDefaultFontStack, fontStack } from "./fonts";
@@ -377,11 +378,19 @@ function applyEditorDefaults(): void {
 
 installAbout();
 
+installTodos({
+  getEditor: () => editor,
+  getCurrentDate: () => currentDate,
+  getNotebookId: () => activeNotebookId,
+});
+
 installAppSettings({
   onSettingsChanged: (updated) => {
     appSettings = updated;
     applyEditorDefaults();
     refreshFirstWeekday();
+    applyTodoSettings(updated);
+    void refreshTodos();
     renderWeekdays();
     renderCalendar();
   },
