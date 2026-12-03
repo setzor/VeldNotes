@@ -14,7 +14,7 @@ const DEFAULTS: AppSettings = {
   editorFontSize: 17,
   editorFontId: "journal",
   firstWeekday: "locale",
-  showTodoPanel: true,
+  showTodoPanel: false,
   todoPanelCollapsed: false,
 };
 
