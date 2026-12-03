@@ -95,7 +95,7 @@ jobs:
         run: pnpm install
 
       - name: Build deb
-        run: pnpm tauri build -- --bundles deb
+        run: pnpm tauri build --bundles deb
 
       - name: Install Flatpak runtime and SDK
         run: |
