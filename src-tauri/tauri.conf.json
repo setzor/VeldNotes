@@ -47,13 +47,19 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "windows": {
+      "nsis": {
+        "installMode": "both"
+      }
+    },
     "linux": {
       "appimage": {
         "bundleMediaFramework": false
       },
       "deb": {
         "files": {
-          "/usr/share/applications/com.veldnotes.app.desktop": "desktop/com.veldnotes.app.desktop"
+          "/usr/share/applications/com.veldnotes.app.desktop": "desktop/com.veldnotes.app.desktop",
+          "/usr/share/metainfo/com.veldnotes.app.metainfo.xml": "../flatpak/com.veldnotes.app.metainfo.xml"
         }
       },
       "rpm": {

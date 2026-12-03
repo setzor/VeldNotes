@@ -1,0 +1,32 @@
+id: com.veldnotes.app
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+
+command: veldnotes
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=ipc
+  - --filesystem=home
+
+modules:
+  - name: veldnotes
+    buildsystem: simple
+    sources:
+      - type: file
+        path: veldnotes.deb
+      - type: file
+        path: com.veldnotes.app.metainfo.xml
+    build-commands:
+      - mkdir deb-extract
+      - ar -x veldnotes.deb --output deb-extract
+      - tar -C deb-extract -xf deb-extract/data.tar.gz
+      - install -Dm755 deb-extract/usr/bin/veldnotes /app/bin/veldnotes
+      - mkdir -p /app/lib
+      - cp -r deb-extract/usr/lib/veldnotes /app/lib/veldnotes
+      - cp -r deb-extract/usr/share/applications /app/share/applications
+      - cp -r deb-extract/usr/share/icons /app/share/icons
+      - install -Dm644 com.veldnotes.app.metainfo.xml /app/share/metainfo/com.veldnotes.app.metainfo.xml
