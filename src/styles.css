@@ -2690,3 +2690,27 @@ button {
   text-decoration: none;
   border-bottom: 1px dotted var(--accent-soft);
 }
+
+#sticker-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.sticker-tab {
+  font-family: var(--sans);
+  font-size: 11px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.sticker-tab.active {
+  background: var(--accent-bg);
+  border-color: var(--accent-soft);
+  color: var(--ink);
+}

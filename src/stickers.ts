@@ -5,32 +5,94 @@ export interface StickerDef {
   label: string;
 }
 
-export const STICKERS: StickerDef[] = [
-  { slug: "maple-leaf", label: "Maple leaf" },
-  { slug: "fallen-leaf", label: "Fallen leaf" },
-  { slug: "four-leaf-clover", label: "Clover" },
-  { slug: "mushroom", label: "Mushroom" },
-  { slug: "chestnut", label: "Chestnut" },
-  { slug: "hibiscus", label: "Flower" },
-  { slug: "hot-beverage", label: "Coffee" },
-  { slug: "tea", label: "Tea" },
-  { slug: "books", label: "Books" },
-  { slug: "candle", label: "Candle" },
-  { slug: "cat", label: "Cat" },
-  { slug: "teddy-bear", label: "Teddy bear" },
-  { slug: "snail", label: "Snail" },
-  { slug: "butterfly", label: "Butterfly" },
-  { slug: "house", label: "House" },
-  { slug: "red-heart", label: "Heart" },
-  { slug: "star", label: "Star" },
-  { slug: "crescent-moon", label: "Moon" },
-  { slug: "sun", label: "Sun" },
-  { slug: "fire", label: "Fire" },
-  { slug: "rainbow", label: "Rainbow" },
+export interface StickerPack {
+  id: string;
+  label: string;
+  stickers: StickerDef[];
+}
+
+const COZY: [string, string][] = [
+  ["maple-leaf", "Maple leaf"],
+  ["fallen-leaf", "Fallen leaf"],
+  ["four-leaf-clover", "Clover"],
+  ["brown-mushroom", "Mushroom"],
+  ["hot-beverage", "Coffee"],
+  ["bubble-tea", "Bubble tea"],
+  ["teacup-without-handle", "Tea"],
+  ["books", "Books"],
+  ["candle", "Candle"],
+  ["cat-face", "Cat"],
+  ["teddy-bear", "Teddy bear"],
+  ["snail", "Snail"],
+  ["butterfly", "Butterfly"],
+  ["house", "House"],
+  ["red-heart", "Heart"],
+  ["star", "Star"],
+  ["crescent-moon", "Moon"],
+  ["sun", "Sun"],
+  ["fire", "Fire"],
+  ["rainbow", "Rainbow"],
+  ["hibiscus", "Hibiscus"],
+  ["sunflower", "Sunflower"],
+  ["potted-plant", "Plant"],
+  ["evergreen-tree", "Tree"],
 ];
 
-export function stickerSrc(slug: string): string {
-  return `/stickers/${slug}.svg`;
+const PEEPS: [string, string][] = [
+  ["ava", "Ava"],
+  ["bella", "Bella"],
+  ["chloe", "Chloe"],
+  ["felix", "Felix"],
+  ["ginger", "Ginger"],
+  ["jack", "Jack"],
+  ["luna", "Luna"],
+  ["max", "Max"],
+  ["mia", "Mia"],
+  ["noah", "Noah"],
+  ["oliver", "Oliver"],
+  ["sophie", "Sophie"],
+];
+
+const SMILEYS: [string, string][] = [
+  ["beam", "Beam"],
+  ["cheerful", "Cheerful"],
+  ["cute", "Cute"],
+  ["determined", "Determined"],
+  ["excited", "Excited"],
+  ["happy", "Happy"],
+  ["joyful", "Joyful"],
+  ["loving", "Loving"],
+  ["relaxed", "Relaxed"],
+  ["smiling", "Smiling"],
+  ["wow", "Wow"],
+  ["wink", "Wink"],
+];
+
+export const STICKER_PACKS: StickerPack[] = [
+  {
+    id: "fluent-3d",
+    label: "Cozy 3D",
+    stickers: COZY.map(([slug, label]) => ({ slug, label })),
+  },
+  {
+    id: "openmoji",
+    label: "Hand-drawn",
+    stickers: COZY.map(([slug, label]) => ({ slug, label })),
+  },
+  {
+    id: "smileys",
+    label: "Smileys",
+    stickers: SMILEYS.map(([slug, label]) => ({ slug, label })),
+  },
+  {
+    id: "peeps",
+    label: "Peeps",
+    stickers: PEEPS.map(([slug, label]) => ({ slug, label })),
+  },
+];
+
+export function stickerSrc(pack: string, slug: string): string {
+  return `/stickers/${pack}/${slug}.svg`;
 }
 
 declare module "@tiptap/core" {
@@ -193,6 +255,9 @@ export const Sticker = Node.create({
 /* --- sticker picker popover ---------------------------------------------------- */
 
 let pickerEl: HTMLDivElement | null = null;
+let pickerGridEl: HTMLDivElement | null = null;
+let pickerTabsEl: HTMLDivElement | null = null;
+let activePack = STICKER_PACKS[0].id;
 let pickerGetEditor: (() => Editor | null) | null = null;
 
 export function installStickerPicker(getEditor: () => Editor | null): void {
@@ -201,15 +266,54 @@ export function installStickerPicker(getEditor: () => Editor | null): void {
   pickerEl = document.createElement("div");
   pickerEl.id = "sticker-popover";
   pickerEl.hidden = true;
-  const grid = document.createElement("div");
-  grid.id = "sticker-grid";
-  for (const s of STICKERS) {
+
+  pickerTabsEl = document.createElement("div");
+  pickerTabsEl.id = "sticker-tabs";
+  for (const pack of STICKER_PACKS) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "sticker-tab" + (pack.id === activePack ? " active" : "");
+    tab.textContent = pack.label;
+    tab.addEventListener("click", () => {
+      activePack = pack.id;
+      if (pickerTabsEl) {
+        pickerTabsEl.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      }
+      tab.classList.add("active");
+      renderPickerGrid();
+    });
+    pickerTabsEl.appendChild(tab);
+  }
+
+  pickerGridEl = document.createElement("div");
+  pickerGridEl.id = "sticker-grid";
+
+  pickerEl.appendChild(pickerTabsEl);
+  pickerEl.appendChild(pickerGridEl);
+  document.body.appendChild(pickerEl);
+  renderPickerGrid();
+
+  document.addEventListener("mousedown", (event) => {
+    if (pickerEl && !pickerEl.hidden) {
+      const target = event.target as HTMLElement;
+      if (!pickerEl.contains(target) && target.dataset.tool !== "sticker") {
+        closeStickerPicker();
+      }
+    }
+  });
+}
+
+function renderPickerGrid(): void {
+  if (!pickerGridEl) return;
+  pickerGridEl.textContent = "";
+  const pack = STICKER_PACKS.find((p) => p.id === activePack) ?? STICKER_PACKS[0];
+  for (const s of pack.stickers) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "sticker-choice";
-    b.title = s.label;
+    b.title = `${s.label} (${pack.label})`;
     const img = document.createElement("img");
-    img.src = stickerSrc(s.slug);
+    img.src = stickerSrc(pack.id, s.slug);
     img.alt = s.label;
     img.draggable = false;
     b.appendChild(img);
@@ -220,7 +324,7 @@ export function installStickerPicker(getEditor: () => Editor | null): void {
           .chain()
           .focus()
           .insertSticker({
-            src: stickerSrc(s.slug),
+            src: stickerSrc(pack.id, s.slug),
             label: s.label,
             x: 48 + Math.round(Math.random() * 160),
             y: 48 + Math.round(Math.random() * 120),
@@ -229,19 +333,8 @@ export function installStickerPicker(getEditor: () => Editor | null): void {
       }
       closeStickerPicker();
     });
-    grid.appendChild(b);
+    pickerGridEl.appendChild(b);
   }
-  pickerEl.appendChild(grid);
-  document.body.appendChild(pickerEl);
-
-  document.addEventListener("mousedown", (event) => {
-    if (pickerEl && !pickerEl.hidden) {
-      const target = event.target as HTMLElement;
-      if (!pickerEl.contains(target) && target.dataset.tool !== "sticker") {
-        closeStickerPicker();
-      }
-    }
-  });
 }
 
 export function toggleStickerPicker(): void {
