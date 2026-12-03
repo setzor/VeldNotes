@@ -1,0 +1,10 @@
+Sticker packs in this folder:
+
+- fluent-3d/: Microsoft Fluent Emoji (3D style), artwork (c) Microsoft,
+  licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://github.com/microsoft/fluentui-emoji
+- openmoji/: OpenMoji, artwork (c) OpenMoji contributors,
+  licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+  https://openmoji.org
+- smileys/, peeps/: generated with Dicebear (big-smile / adventurer styles),
+  licensed MIT (https://dicebear.com)

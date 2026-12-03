@@ -18,6 +18,7 @@ import { installImagePaste } from "./paste";
 import { openCanvasEditor, showCanvasError } from "./canvas";
 import { Typography } from "./typography";
 import { FreeformSheet } from "./freeform";
+import { Sticker } from "./stickers";
 import { tiptapContentFromMarkdown } from "./legacyMarkdown";
 
 let activeNotebook = "default";
@@ -393,6 +394,7 @@ export function createEditor(
       }),
       LocalMediaImage.configure({ inline: false }),
       CanvasBlock,
+      Sticker,
       Table.configure({ resizable: true }),
       TableRow,
       TableCell,

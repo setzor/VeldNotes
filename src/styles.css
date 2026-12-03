@@ -846,6 +846,8 @@ button {
 }
 
 #editor-host {
+  position: relative;
+  z-index: 0;
   width: 100%;
   max-width: 720px;
   background: var(--card);
@@ -2586,5 +2588,129 @@ button {
 
 #app-settings option {
   background: var(--card);
+  color: var(--ink);
+}
+
+/* --- free-floating stickers ------------------------------------------------------ */
+
+.entry-editor .ProseMirror {
+  position: relative;
+}
+
+.entry-sticker {
+  position: absolute;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 2px 4px rgba(61, 54, 41, 0.18));
+  touch-action: none;
+}
+
+.entry-sticker.front {
+  z-index: 2;
+}
+
+.entry-sticker.back {
+  z-index: -1;
+  filter: none;
+  opacity: 0.9;
+}
+
+.entry-sticker.dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 6px 10px rgba(61, 54, 41, 0.25));
+}
+
+.entry-sticker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* --- sticker picker popover ------------------------------------------------------ */
+
+#sticker-popover {
+  position: fixed;
+  z-index: 120;
+  width: 264px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  padding: 10px;
+}
+
+#sticker-popover[hidden] {
+  display: none;
+}
+
+#sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.sticker-choice {
+  aspect-ratio: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sticker-choice img {
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+}
+
+.sticker-choice:hover {
+  border-color: var(--accent-soft);
+  background: var(--accent-bg);
+}
+
+#about-stickers {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+#about-stickers a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent-soft);
+}
+
+#sticker-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.sticker-tab {
+  font-family: var(--sans);
+  font-size: 11px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.sticker-tab.active {
+  background: var(--accent-bg);
+  border-color: var(--accent-soft);
   color: var(--ink);
 }
