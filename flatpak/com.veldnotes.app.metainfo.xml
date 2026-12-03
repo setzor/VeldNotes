@@ -24,6 +24,15 @@
   <url type="homepage">https://github.com/setzor/VeldNotes</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Free-floating sticker packs (Cozy 3D, Hand-drawn, Smileys, Peeps).</li>
+          <li>To-do panel off by default; themed settings dropdowns.</li>
+          <li>Cover subtitle persists on app close; to-do tab icon fix.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-03">
       <description>
         <ul>
