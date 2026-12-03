@@ -25,8 +25,7 @@ modules:
       - ar -x veldnotes.deb --output deb-extract
       - tar -C deb-extract -xf deb-extract/data.tar.gz
       - install -Dm755 deb-extract/usr/bin/veldnotes /app/bin/veldnotes
-      - mkdir -p /app/lib
-      - cp -r deb-extract/usr/lib/veldnotes /app/lib/veldnotes
       - cp -r deb-extract/usr/share/applications /app/share/applications
       - cp -r deb-extract/usr/share/icons /app/share/icons
+      - cp -r deb-extract/usr/share/metainfo /app/share/metainfo
       - install -Dm644 com.veldnotes.app.metainfo.xml /app/share/metainfo/com.veldnotes.app.metainfo.xml
