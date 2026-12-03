@@ -66,6 +66,14 @@ pub fn data_dir(app: AppHandle) -> String {
 }
 
 #[tauri::command]
+pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(&url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn list_notebooks(state: State<'_, AppState>) -> Result<Vec<NotebookMeta>, String> {
     with_store(&state, |s| s.list_notebooks().map_err(|e| e.to_string()))
 }

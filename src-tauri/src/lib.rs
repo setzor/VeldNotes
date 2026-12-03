@@ -18,6 +18,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::today_date,
             commands::data_dir,
+            commands::open_external,
             commands::list_notebooks,
             commands::create_notebook,
             commands::rename_notebook,
