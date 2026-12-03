@@ -24,10 +24,18 @@
   <url type="homepage">https://github.com/setzor/VeldNotes</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-03">
+      <description>
+        <ul>
+          <li>About page with version and update check.</li>
+          <li>Persistent to-do panel with per-day completion and undo.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.4" date="2026-12-03">
       <description>
         <ul>
-          <li>First public release.</li>
+          <li>Per-user Windows installer (NSIS) and Flatpak bundle.</li>
         </ul>
       </description>
     </release>
