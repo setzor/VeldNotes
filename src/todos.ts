@@ -151,6 +151,7 @@ function undoable(todo: TodoItem, today: string): boolean {
 async function onToggle(todo: TodoItem, done: boolean): Promise<void> {
   if (!hooks) return;
   const date = hooks.getCurrentDate();
+  if (!date) return;
   const notebook = hooks.getNotebookId();
   try {
     todos = await setTodoDone(todo.id, done, done ? date : null);
@@ -195,7 +196,7 @@ async function insertDoneLine(
   const line = doneLineText(text);
   const editor = hooks?.getEditor() ?? null;
   if (editor && hooks?.getCurrentDate() === date) {
-    editor.commands.insertContent({
+    editor.commands.insertContentAt(editor.state.doc.content.size, {
       type: "paragraph",
       content: [{ type: "text", text: line }],
     });
@@ -226,7 +227,13 @@ async function removeDoneLine(
         to = pos + node.nodeSize;
       }
     });
-    if (from >= 0) editor.commands.deleteRange({ from, to });
+    if (from >= 0) {
+      if (editor.state.doc.childCount === 1) {
+        editor.commands.clearContent(true);
+      } else {
+        editor.commands.deleteRange({ from, to });
+      }
+    }
     return;
   }
   const payload = await getEntry(notebook, date);
@@ -237,6 +244,9 @@ async function removeDoneLine(
   });
   if (idx >= 0) {
     doc.content!.splice(idx, 1);
+    if (doc.content!.length === 0) {
+      doc.content = [{ type: "paragraph" }];
+    }
     await saveEntry(notebook, date, JSON.stringify(doc));
   }
 }
