@@ -4,6 +4,6 @@ Comment=A cozy, local-first daily journaling app
 Exec=veldnotes %U
 Icon=veldnotes
 Name=VeldNotes
-StartupWMClass=veldnotes
+StartupWMClass=com.veldnotes.app
 Terminal=false
 Type=Application
