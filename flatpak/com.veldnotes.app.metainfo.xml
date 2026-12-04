@@ -22,6 +22,7 @@
     <keyword>local-first</keyword>
   </keywords>
   <url type="homepage">https://github.com/setzor/VeldNotes</url>
+  <icon type="remote">https://raw.githubusercontent.com/setzor/VeldNotes/main/src-tauri/icons/512x512.png</icon>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.2.1" date="2026-12-03">
