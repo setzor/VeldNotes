@@ -2704,3 +2704,105 @@ button {
   border-color: var(--accent-soft);
   color: var(--ink);
 }
+
+/* --- calendar month/year picker ------------------------------------------------ */
+
+#cal-picker {
+  position: fixed;
+  z-index: 120;
+  width: 220px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  padding: 10px;
+}
+
+#cal-picker[hidden] {
+  display: none;
+}
+
+#cal-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+#cal-picker-year {
+  flex: 1 1 auto;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#cal-picker-prev-year,
+#cal-picker-next-year {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+#cal-picker-prev-year:hover,
+#cal-picker-next-year:hover {
+  color: var(--ink);
+  border-color: var(--accent-soft);
+}
+
+#cal-picker-today {
+  font-family: var(--sans);
+  font-size: 11px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+#cal-picker-today:hover {
+  color: var(--ink);
+  border-color: var(--accent-soft);
+}
+
+#cal-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.cal-picker-month {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.cal-picker-month:hover {
+  border-color: var(--accent-soft);
+  color: var(--ink);
+}
+
+.cal-picker-month.active {
+  background: var(--accent-bg);
+  border-color: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}

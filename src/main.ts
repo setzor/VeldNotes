@@ -48,6 +48,7 @@ import { applyNotebookMeta } from "./notebookmeta";
 import { installAbout, openAbout } from "./about";
 import { applyTodoSettings, installTodos, refreshTodos } from "./todos";
 import { installStickerPicker } from "./stickers";
+import { installCalPicker, isCalPickerOpen, toggleCalPicker } from "./calpicker";
 import { installAppSettings, openAppSettings, getAppSettings } from "./appsettings";
 import type { AppSettings } from "./settings";
 import { applyDefaultFontStack, fontStack } from "./fonts";
@@ -528,7 +529,15 @@ calPrevEl.addEventListener("click", () =>
 calNextEl.addEventListener("click", () =>
   setViewedMonth(addMonths(viewedMonth, 1)),
 );
-calTitleEl.addEventListener("click", () => setViewedMonth(monthKey(todayStr)));
+installCalPicker({
+  getViewedMonth: () => viewedMonth,
+  onPick: (month) => setViewedMonth(month),
+  onJumpToday: () => setViewedMonth(monthKey(todayStr)),
+});
+
+calTitleEl.addEventListener("click", () => {
+  toggleCalPicker(calTitleEl);
+});
 prevDayEl.addEventListener("click", () =>
   void openDate(shiftDate(currentDate, -1)),
 );
@@ -548,7 +557,7 @@ const OVERLAY_IDS = [
 window.addEventListener("keydown", (event) => {
   if (
     shouldSkipShortcut(event, {
-      isPopoverOpen: () => !shelfPopEl.hidden,
+      isPopoverOpen: () => !shelfPopEl.hidden || isCalPickerOpen(),
       isDialogOpen: () => {
         if (!confirmOverlayEl.hidden) return true;
         return OVERLAY_IDS.some((id) => {
