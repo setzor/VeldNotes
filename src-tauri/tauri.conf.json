@@ -55,7 +55,10 @@
     },
     "linux": {
       "appimage": {
-        "bundleMediaFramework": false
+        "bundleMediaFramework": false,
+        "files": {
+          "VeldNotes.desktop": "desktop/com.veldnotes.app.desktop"
+        }
       },
       "deb": {
         "files": {
