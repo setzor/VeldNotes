@@ -136,12 +136,6 @@ export const Sticker = Node.create({
         parseHTML: (el) => Number((el as HTMLElement).getAttribute("data-y")) || 40,
         renderHTML: (attrs) => ({ "data-y": String(attrs.y) }),
       },
-      z: {
-        default: 1,
-        parseHTML: (el) =>
-          (el as HTMLElement).getAttribute("data-z") === "0" ? 0 : 1,
-        renderHTML: (attrs) => ({ "data-z": String(attrs.z) }),
-      },
       size: {
         default: 72,
         parseHTML: (el) =>
@@ -166,7 +160,7 @@ export const Sticker = Node.create({
         ({ commands }) => {
           return commands.insertContent({
             type: this.name,
-            attrs: { z: 1, size: 72, ...attrs },
+            attrs: { size: 72, ...attrs },
           });
         },
     };
@@ -191,8 +185,6 @@ export const Sticker = Node.create({
         dom.style.top = `${n.attrs.y}px`;
         dom.style.width = `${n.attrs.size}px`;
         dom.style.height = `${n.attrs.size}px`;
-        dom.classList.toggle("front", n.attrs.z !== 0);
-        dom.classList.toggle("back", n.attrs.z === 0);
         img.alt = n.attrs.label as string;
         if (img.src !== (n.attrs.src as string)) img.src = n.attrs.src as string;
       };
@@ -203,8 +195,7 @@ export const Sticker = Node.create({
         dom.style.top = `${y}px`;
       };
 
-      const commit = (x: number, y: number): void => {
-        const pos = typeof getPos === "function" ? getPos() : null;
+      const commit = (pos: number | null, x: number, y: number): void => {
         if (pos === null || pos === undefined) return;
         const current = ed.state.doc.nodeAt(pos) ?? node;
         ed.view.dispatch(
@@ -220,6 +211,7 @@ export const Sticker = Node.create({
         if (event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
+        const posAtDown = typeof getPos === "function" ? getPos() : null;
         const startX = event.clientX;
         const startY = event.clientY;
         const origX = node.attrs.x as number;
@@ -232,7 +224,7 @@ export const Sticker = Node.create({
           document.removeEventListener("pointermove", onMove);
           document.removeEventListener("pointerup", onUp);
           dom.classList.remove("dragging");
-          commit(origX + ev.clientX - startX, origY + ev.clientY - startY);
+          commit(posAtDown, origX + ev.clientX - startX, origY + ev.clientY - startY);
         };
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
