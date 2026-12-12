@@ -107,7 +107,7 @@ jobs:
           cp src-tauri/target/release/bundle/deb/*.deb flatpak/veldnotes.deb
           flatpak-builder --force-clean --repo=flatpak-repo build-dir flatpak/com.veldnotes.app.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            flatpak-repo "VeldNotes_${{ github.ref_name }}.flatpak" com.veldnotes.app
+            flatpak-repo "VeldNotes_${{ github.ref_name }}.flatpak" com.veldnotes.app stable
 
       - name: Upload flatpak to release
         env:
