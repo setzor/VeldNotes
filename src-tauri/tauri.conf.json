@@ -69,8 +69,7 @@
       },
       "rpm": {
         "files": {
-          "/usr/share/applications/com.veldnotes.app.desktop": "desktop/com.veldnotes.app.desktop",
-          "/usr/share/applications/VeldNotes.desktop": "desktop/com.veldnotes.app.desktop"
+          "/usr/share/applications/com.veldnotes.app.desktop": "desktop/com.veldnotes.app.desktop"
         }
       }
     }
