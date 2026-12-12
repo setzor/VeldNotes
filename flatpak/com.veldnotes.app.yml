@@ -4,6 +4,7 @@ runtime-version: '49'
 sdk: org.gnome.Sdk
 
 command: veldnotes
+branch: stable
 
 finish-args:
   - --socket=wayland
