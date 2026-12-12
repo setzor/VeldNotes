@@ -25,6 +25,15 @@
   <icon type="remote">https://raw.githubusercontent.com/setzor/VeldNotes/main/src-tauri/icons/512x512.png</icon>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.2" date="2026-12-12">
+      <description>
+        <ul>
+          <li>App icon now appears in Flathub/Bazaar listings and in the KDE kickoff menu and taskbar (AppStream remote icon, 512px hicolor icon, StartupWMClass fix).</li>
+          <li>Snappier UI on Linux: sticky toolbar no longer re-blurs on every scroll frame; toolbar and drag updates coalesced to one per frame.</li>
+          <li>Calendar heading opens a month/year jump picker.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-03">
       <description>
         <ul>
