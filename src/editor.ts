@@ -140,12 +140,20 @@ const LocalMediaImage = Image.extend({
         const startWidth = img.getBoundingClientRect().width;
         const containerW =
           dom.parentElement?.getBoundingClientRect().width ?? startWidth;
-        const onMove = (ev: MouseEvent): void => {
-          let next = startWidth + (ev.clientX - startX);
+        let raf = 0;
+        let lastClientX = 0;
+        const applyMove = (): void => {
+          raf = 0;
+          let next = startWidth + (lastClientX - startX);
           next = Math.max(MIN_W, Math.min(next, containerW));
           apply(Math.round(next));
         };
+        const onMove = (ev: MouseEvent): void => {
+          lastClientX = ev.clientX;
+          if (!raf) raf = requestAnimationFrame(applyMove);
+        };
         const onUp = (): void => {
+          if (raf) cancelAnimationFrame(raf);
           document.removeEventListener("mousemove", onMove);
           document.removeEventListener("mouseup", onUp);
           commit(Math.round(img.getBoundingClientRect().width));

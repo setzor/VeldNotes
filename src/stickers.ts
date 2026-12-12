@@ -217,10 +217,19 @@ export const Sticker = Node.create({
         const origX = node.attrs.x as number;
         const origY = node.attrs.y as number;
         dom.classList.add("dragging");
+        let raf = 0;
+        let lastEv: PointerEvent | null = null;
+        const applyMove = (): void => {
+          raf = 0;
+          if (!lastEv) return;
+          setPos(origX + lastEv.clientX - startX, origY + lastEv.clientY - startY);
+        };
         const onMove = (ev: PointerEvent): void => {
-          setPos(origX + ev.clientX - startX, origY + ev.clientY - startY);
+          lastEv = ev;
+          if (!raf) raf = requestAnimationFrame(applyMove);
         };
         const onUp = (ev: PointerEvent): void => {
+          if (raf) cancelAnimationFrame(raf);
           document.removeEventListener("pointermove", onMove);
           document.removeEventListener("pointerup", onUp);
           dom.classList.remove("dragging");
