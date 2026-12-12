@@ -362,9 +362,19 @@ export function createToolbar(
   });
   container.appendChild(sizeSelect);
 
+  let updateScheduled = false;
+  const scheduleUpdate = (): void => {
+    if (updateScheduled) return;
+    updateScheduled = true;
+    requestAnimationFrame(() => {
+      updateScheduled = false;
+      update();
+    });
+  };
+
   const update = (): void => {
     const editor = getEditor();
-    watchToolbarEditor(editor, update);
+    watchToolbarEditor(editor, scheduleUpdate);
     const inTable = editor ? editor.isActive("table") : false;
 
     if (editor) {
@@ -402,7 +412,7 @@ export function createToolbar(
       }
     }
   };
-  document.addEventListener("selectionchange", update);
+  document.addEventListener("selectionchange", scheduleUpdate);
   update();
   return update;
 }
