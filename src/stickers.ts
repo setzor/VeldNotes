@@ -263,6 +263,12 @@ let pickerGetEditor: (() => Editor | null) | null = null;
 
 export function installStickerPicker(getEditor: () => Editor | null): void {
   pickerGetEditor = getEditor;
+}
+
+/** Built on first open: the grid is 24 images across four packs, no reason to
+ * decode any of them for a journal that may never place a sticker. */
+function buildPicker(): void {
+  if (pickerEl) return;
 
   pickerEl = document.createElement("div");
   pickerEl.id = "sticker-popover";
@@ -339,6 +345,7 @@ function renderPickerGrid(): void {
 }
 
 export function toggleStickerPicker(): void {
+  buildPicker();
   if (!pickerEl) return;
   if (!pickerEl.hidden) {
     closeStickerPicker();

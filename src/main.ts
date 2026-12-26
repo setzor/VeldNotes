@@ -264,15 +264,18 @@ function renderShelfPopover(): void {
 async function switchNotebook(id: string): Promise<void> {
   if (id === activeNotebookId) return;
   if ((await autosave?.flushNow()) === false) return;
-  activeNotebookId = id;
-  saveLastNotebook(id);
-  setToolbarNotebook(id);
+  const start = await time("notebook.switch", () => bootstrap(id));
+  activeNotebookId = start.active_notebook;
+  notebooks = start.notebooks;
+  todayStr = start.today;
+  saveLastNotebook(activeNotebookId);
+  setToolbarNotebook(activeNotebookId);
+  datesWithEntries = new Set(start.dates);
   currentDate = "";
-  await refreshEntries();
   renderCover();
   renderCoverSubtitle();
   setViewedMonth(monthKey(todayStr));
-  await openDate(todayStr);
+  mountEntry(start.entry.date, start.entry.content);
 }
 
 coverEl.addEventListener("click", () => {
@@ -405,7 +408,7 @@ installAppSettings({
     if (editor) setEditorSpellcheck(editor, updated.spellcheck);
     refreshFirstWeekday();
     applyTodoSettings(updated);
-    void refreshTodos();
+    void refreshTodos(todayStr);
     renderWeekdays();
     renderCalendar();
   },
