@@ -13,6 +13,7 @@ import {
 import { setTodoActions } from "./contextmenu";
 import { shiftDate } from "./dates";
 import { loadSettings, saveSettings, type AppSettings } from "./settings";
+import { startTimer } from "./perf";
 
 export interface TodoHooks {
   getEditor: () => Editor | null;
@@ -115,9 +116,11 @@ function updateVisibility(): void {
 }
 
 export async function refreshTodos(): Promise<void> {
+  const end = startTimer("todo.refresh");
   todayStr = await todayDate();
   todos = await listTodos();
   render();
+  end();
 }
 
 function render(): void {

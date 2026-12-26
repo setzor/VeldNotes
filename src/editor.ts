@@ -20,6 +20,7 @@ import { Typography } from "./typography";
 import { FreeformSheet } from "./freeform";
 import { Sticker } from "./stickers";
 import { tiptapContentFromMarkdown } from "./legacyMarkdown";
+import { startTimer, time } from "./perf";
 
 let activeNotebook = "default";
 
@@ -95,7 +96,7 @@ const LocalMediaImage = Image.extend({
       const src = node.attrs.src as string;
       if (src.startsWith("../media/")) {
         img.dataset.pendingSrc = src;
-        void readMedia(activeNotebook, src)
+        void time("image.load", () => readMedia(activeNotebook, src))
           .then(({ data, mime }) => {
             img.src = mediaDataUrl(data, mime);
           })
@@ -381,6 +382,7 @@ export function createEditor(
   callbacks: EditorCallbacks,
 ): Editor {
   let self: Editor | null = null;
+  const endCreate = startTimer("editor.create");
   const editor = new Editor({
     element,
     extensions: [
@@ -414,7 +416,9 @@ export function createEditor(
       Extension.create({
         name: "autosaveBridge",
         onUpdate() {
+          const end = startTimer("edit.serialize");
           callbacks.onUpdate(JSON.stringify(self?.getJSON()));
+          end();
         },
       }),
     ],
@@ -427,6 +431,7 @@ export function createEditor(
       },
     },
   });
+  endCreate();
   self = editor;
   installImagePaste(editor);
   return editor;

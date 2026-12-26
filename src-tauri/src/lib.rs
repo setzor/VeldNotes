@@ -1,6 +1,7 @@
 mod commands;
 mod entry;
 mod media;
+mod perf;
 mod store;
 
 use tauri::Manager;
