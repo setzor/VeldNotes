@@ -6,6 +6,11 @@ const REPO_URL = `https://github.com/${REPO}`;
 const RELEASES_URL = `${REPO_URL}/releases`;
 
 let overlayEl: HTMLDivElement | null = null;
+let versionEl: HTMLElement | null = null;
+let updateEl: HTMLElement | null = null;
+let downloadEl: HTMLButtonElement | null = null;
+let version: string | null = null;
+let checking = false;
 
 export function installAbout(): void {
   overlayEl = document.createElement("div");
@@ -66,20 +71,33 @@ export function installAbout(): void {
     }
   });
 
-  void getVersion().then((version) => {
-    const el = dialog.querySelector("#about-version");
-    if (el) el.textContent = `v${version}`;
-    void checkForUpdate(version, dialog);
-  });
+  versionEl = dialog.querySelector<HTMLElement>("#about-version");
+  updateEl = dialog.querySelector<HTMLElement>("#about-update");
+  downloadEl = dialog.querySelector<HTMLButtonElement>("#about-download");
+}
+
+async function refreshAbout(): Promise<void> {
+  if (checking) return;
+  if (version === null) {
+    version = await getVersion().catch(() => "");
+    if (versionEl) versionEl.textContent = version ? `v${version}` : "unknown";
+  }
+  if (!version || !updateEl) return;
+  checking = true;
+  updateEl.textContent = "Checking for updates\u2026";
+  updateEl.classList.remove("update-available", "up-to-date", "update-unknown");
+  if (downloadEl) downloadEl.hidden = true;
+  try {
+    await checkForUpdate(version, updateEl);
+  } finally {
+    checking = false;
+  }
 }
 
 async function checkForUpdate(
   current: string,
-  dialog: HTMLElement,
+  statusEl: HTMLElement,
 ): Promise<void> {
-  const statusEl = dialog.querySelector("#about-update");
-  const downloadEl = dialog.querySelector<HTMLButtonElement>("#about-download");
-  if (!statusEl) return;
   try {
     const res = await fetch(
       `https://api.github.com/repos/${REPO}/releases/latest`,
@@ -113,7 +131,9 @@ function compareVersions(a: string, b: string): number {
 }
 
 export function openAbout(): void {
-  if (overlayEl) overlayEl.hidden = false;
+  if (!overlayEl) return;
+  overlayEl.hidden = false;
+  void refreshAbout();
 }
 
 export function closeAbout(): void {

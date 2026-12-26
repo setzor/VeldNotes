@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => path,
 }));
 
-import { createEditor, loadContent } from "./editor";
+import { createEditor, loadContent, setEditorSpellcheck } from "./editor";
 
 describe("editor flow", () => {
   it("boot empty, type, switch day, come back", () => {
@@ -35,6 +35,20 @@ describe("editor flow", () => {
 
     loadContent(editor, stored);
     expect(editor.getText()).toBe("Today was a day");
+    editor.destroy();
+  });
+
+  it("toggles the webview spellchecker on the editor element", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const editor = createEditor(host, "", { onUpdate: () => {} });
+    expect(editor.view.dom.getAttribute("spellcheck")).toBe("true");
+
+    setEditorSpellcheck(editor, false);
+    expect(editor.view.dom.getAttribute("spellcheck")).toBe("false");
+
+    setEditorSpellcheck(editor, true);
+    expect(editor.view.dom.getAttribute("spellcheck")).toBe("true");
     editor.destroy();
   });
 

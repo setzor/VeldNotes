@@ -5,6 +5,7 @@ export interface AppSettings {
   firstWeekday: number | "locale";
   showTodoPanel: boolean;
   todoPanelCollapsed: boolean;
+  spellcheck: boolean;
 }
 
 const KEY = "veldnotes.appsettings";
@@ -16,6 +17,7 @@ const DEFAULTS: AppSettings = {
   firstWeekday: "locale",
   showTodoPanel: false,
   todoPanelCollapsed: false,
+  spellcheck: true,
 };
 
 function isSettings(v: unknown): v is AppSettings {
@@ -28,7 +30,8 @@ function isSettings(v: unknown): v is AppSettings {
     (s.firstWeekday === "locale" ||
       (typeof s.firstWeekday === "number" && s.firstWeekday >= 0 && s.firstWeekday <= 6)) &&
     (s.showTodoPanel === undefined || typeof s.showTodoPanel === "boolean") &&
-    (s.todoPanelCollapsed === undefined || typeof s.todoPanelCollapsed === "boolean")
+    (s.todoPanelCollapsed === undefined || typeof s.todoPanelCollapsed === "boolean") &&
+    (s.spellcheck === undefined || typeof s.spellcheck === "boolean")
   );
 }
 

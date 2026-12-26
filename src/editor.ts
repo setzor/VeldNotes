@@ -391,6 +391,13 @@ function resolveEditorContent(raw: string): JSONContent | "" {
   return tiptapContentFromMarkdown(trimmed) ?? "";
 }
 
+/** Toggle the webview spellchecker. Set on the ProseMirror DOM rather than
+ * through setOptions, which would replace the editorProps the image paste
+ * handlers live in. */
+export function setEditorSpellcheck(editor: Editor, on: boolean): void {
+  editor.view.dom.setAttribute("spellcheck", on ? "true" : "false");
+}
+
 /** Replace the editor's document for another day. A fresh editor state is
  * built so the undo history belongs to the entry on screen: with the editor
  * reused, a stale history would let one day's undo steps run against the

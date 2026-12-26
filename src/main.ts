@@ -11,7 +11,7 @@ import {
   type NotebookMeta,
 } from "./api";
 import { Autosave, type ContentSource, type SaveStatus } from "./autosave";
-import { createEditor, loadContent } from "./editor";
+import { createEditor, loadContent, setEditorSpellcheck } from "./editor";
 import {
   addMonths,
   calendarGrid,
@@ -202,6 +202,7 @@ function ensureEditor(): Editor {
       refreshDeleteButton();
     },
   });
+  setEditorSpellcheck(editor, appSettings.spellcheck);
   return editor;
 }
 
@@ -401,6 +402,7 @@ installAppSettings({
   onSettingsChanged: (updated) => {
     appSettings = updated;
     applyEditorDefaults();
+    if (editor) setEditorSpellcheck(editor, updated.spellcheck);
     refreshFirstWeekday();
     applyTodoSettings(updated);
     void refreshTodos();

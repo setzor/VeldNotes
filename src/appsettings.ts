@@ -61,6 +61,9 @@ export function installAppSettings(cb: AppSettingsCallbacks): void {
     <label class="nb-field">To-do panel</label>
     <div id="as-todopanel"></div>
 
+    <label class="nb-field">Spellcheck</label>
+    <div id="as-spellcheck"></div>
+
     <label class="nb-field">Default font</label>
     <select id="as-font"></select>
 
@@ -190,6 +193,20 @@ export function openAppSettings(): void {
     (v) => v === current.showTodoPanel,
     (v) => {
       current.showTodoPanel = v as boolean;
+      saveSettings(current);
+      callbacks?.onSettingsChanged(current);
+    },
+  );
+
+  group(
+    overlayEl.querySelector<HTMLElement>("#as-spellcheck")!,
+    [
+      { value: true, label: "On" },
+      { value: false, label: "Off" },
+    ],
+    (v) => v === current.spellcheck,
+    (v) => {
+      current.spellcheck = v as boolean;
       saveSettings(current);
       callbacks?.onSettingsChanged(current);
     },
