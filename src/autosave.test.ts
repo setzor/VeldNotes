@@ -13,12 +13,14 @@ function makeHarness(delayMs = 20) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const src = (value: string) => () => value;
+
 describe("Autosave", () => {
   it("debounces rapid updates into one save", async () => {
     const { autosave, save, saves } = makeHarness();
-    autosave.update("a");
-    autosave.update("ab");
-    autosave.update("abc");
+    autosave.update(src("a"));
+    autosave.update(src("ab"));
+    autosave.update(src("abc"));
     await sleep(60);
     expect(save).toHaveBeenCalledTimes(1);
     expect(saves).toEqual(["abc"]);
@@ -26,9 +28,9 @@ describe("Autosave", () => {
 
   it("saves again after the debounce window", async () => {
     const { autosave, save, saves } = makeHarness();
-    autosave.update("one");
+    autosave.update(src("one"));
     await sleep(60);
-    autosave.update("two");
+    autosave.update(src("two"));
     await sleep(60);
     expect(save).toHaveBeenCalledTimes(2);
     expect(saves).toEqual(["one", "two"]);
@@ -37,14 +39,14 @@ describe("Autosave", () => {
   it("does not save when content is unchanged", async () => {
     const { autosave, save } = makeHarness();
     autosave.markLoaded("same");
-    autosave.update("same");
+    autosave.update(src("same"));
     await sleep(60);
     expect(save).not.toHaveBeenCalled();
   });
 
   it("flushNow saves pending content immediately", async () => {
     const { autosave, save, saves } = makeHarness(10_000);
-    autosave.update("urgent");
+    autosave.update(src("urgent"));
     await autosave.flushNow();
     expect(save).toHaveBeenCalledTimes(1);
     expect(saves).toEqual(["urgent"]);
@@ -59,9 +61,9 @@ describe("Autosave", () => {
       await gate;
     });
     const autosave = new Autosave(save, () => {}, 10);
-    autosave.update("first");
+    autosave.update(src("first"));
     await sleep(40);
-    autosave.update("second");
+    autosave.update(src("second"));
     const flushing = autosave.flushNow();
     release();
     await flushing;
@@ -77,7 +79,7 @@ describe("Autosave", () => {
       return content;
     });
     const autosave = new Autosave(save, (s) => statuses.push(s), 10);
-    autosave.update("data");
+    autosave.update(src("data"));
     await sleep(40);
     expect(statuses).toContain("error");
     fail = false;
@@ -91,17 +93,28 @@ describe("Autosave", () => {
       throw new Error("disk full");
     });
     const autosave = new Autosave(save, () => {}, 10);
-    autosave.update("precious");
+    autosave.update(src("precious"));
     const ok = await autosave.flushNow();
     expect(ok).toBe(false);
     expect(autosave.dirty).toBe(true);
-    autosave.update("precious");
+    autosave.update(src("precious"));
     expect(await autosave.flushNow()).toBe(false);
+  });
+
+  it("serializes only when a save runs, not on every update", async () => {
+    const source = vi.fn(() => "content");
+    const { autosave, save } = makeHarness();
+    autosave.update(source);
+    autosave.update(source);
+    expect(source).not.toHaveBeenCalled();
+    await autosave.flushNow();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(source).toHaveBeenCalledTimes(1);
   });
 
   it("flushNow returns true once everything is saved", async () => {
     const { autosave } = makeHarness(10_000);
-    autosave.update("fine");
+    autosave.update(src("fine"));
     expect(await autosave.flushNow()).toBe(true);
     expect(autosave.dirty).toBe(false);
   });

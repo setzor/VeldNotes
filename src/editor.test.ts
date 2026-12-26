@@ -12,27 +12,64 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => path,
 }));
 
-import { createEditor } from "./editor";
+import { createEditor, loadContent } from "./editor";
 
 describe("editor flow", () => {
-  it("boot empty, type, switch day, come back", async () => {
+  it("boot empty, type, switch day, come back", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
-    let saved: string[] = [];
-    let editor = createEditor(host, "", {
-      onUpdate: (docJson) => saved.push(docJson),
+    let updates = 0;
+    const editor = createEditor(host, "", {
+      onUpdate: () => {
+        updates += 1;
+      },
     });
     editor.commands.insertContent("Today was a day");
-    const stored = saved[saved.length - 1] ?? JSON.stringify(editor.getJSON());
+    const stored = JSON.stringify(editor.getJSON());
     const doc = JSON.parse(stored) as { type: string };
     expect(doc.type).toBe("doc");
+    expect(updates).toBeGreaterThan(0);
 
+    loadContent(editor, "");
+    expect(editor.getText()).toBe("");
+
+    loadContent(editor, stored);
+    expect(editor.getText()).toBe("Today was a day");
     editor.destroy();
-    const editor2 = createEditor(host, stored, {
-      onUpdate: () => {},
+  });
+
+  it("loading another day clears the undo history", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const editor = createEditor(host, "", { onUpdate: () => {} });
+    editor.commands.insertContent("typed today");
+    expect(editor.can().undo()).toBe(true);
+
+    loadContent(editor, JSON.stringify({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "other day" }] }],
+    }));
+    expect(editor.can().undo()).toBe(false);
+    expect(editor.getText()).toBe("other day");
+
+    editor.commands.undo();
+    expect(editor.getText()).toBe("other day");
+    editor.destroy();
+  });
+
+  it("loading an entry does not report a user edit", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    let updates = 0;
+    const editor = createEditor(host, "", {
+      onUpdate: () => {
+        updates += 1;
+      },
     });
-    expect(editor2.getText()).toBe("Today was a day");
-    editor2.destroy();
+    loadContent(editor, "legacy *markdown* entry");
+    expect(updates).toBe(0);
+    expect(editor.getText()).toContain("legacy markdown entry");
+    editor.destroy();
   });
 
   it("keeps expressive formatting through a save/load round-trip", () => {

@@ -1,10 +1,14 @@
 type SaveFn = (content: string) => Promise<unknown>;
 
+/** Produces the document to save. Keeping it a function means typing only
+ * queues work: the document is serialized once, when the save actually runs. */
+export type ContentSource = () => string;
+
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export class Autosave {
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private pending: string | null = null;
+  private pending: ContentSource | null = null;
   private chain: Promise<unknown> = Promise.resolve();
   private lastSaved: string | null = null;
   private readonly delayMs: number;
@@ -18,18 +22,18 @@ export class Autosave {
   }
 
   get dirty(): boolean {
-    return this.pending !== null && this.pending !== this.lastSaved;
+    return this.pending !== null;
   }
 
   markLoaded(content: string): void {
     this.lastSaved = content;
   }
 
-  update(content: string): void {
-    this.pending = content;
+  update(source: ContentSource): void {
+    this.pending = source;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), this.delayMs);
-    this.onStatus(this.dirty ? "saving" : "saved");
+    this.onStatus("saving");
   }
 
   private flush(): void {
@@ -37,23 +41,25 @@ export class Autosave {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    if (!this.dirty) {
-      this.pending = null;
+    const source = this.pending;
+    if (!source) {
       this.onStatus("saved");
       return;
     }
-    const content = this.pending as string;
     this.pending = null;
     this.onStatus("saving");
     this.chain = this.chain.then(async () => {
+      const content = source();
+      if (this.lastSaved !== null && this.lastSaved === content) {
+        this.onStatus(this.dirty ? "saving" : "saved");
+        return;
+      }
       try {
         await this.save(content);
-        if (this.lastSaved === null || this.lastSaved !== content) {
-          this.lastSaved = content;
-        }
+        this.lastSaved = content;
         this.onStatus(this.dirty ? "saving" : "saved");
       } catch {
-        this.pending = content;
+        this.pending = source;
         this.onStatus("error");
       }
     });

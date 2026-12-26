@@ -1,4 +1,5 @@
 import { Editor, Extension, Node, mergeAttributes } from "@tiptap/core";
+import { EditorState } from "@tiptap/pm/state";
 import type { JSONContent } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Image } from "@tiptap/extension-image";
@@ -366,7 +367,7 @@ const CanvasBlock = Node.create({
 });
 
 export interface EditorCallbacks {
-  onUpdate: (docJson: string) => void;
+  onUpdate: () => void;
 }
 
 /**
@@ -390,12 +391,26 @@ function resolveEditorContent(raw: string): JSONContent | "" {
   return tiptapContentFromMarkdown(trimmed) ?? "";
 }
 
+/** Replace the editor's document for another day. A fresh editor state is
+ * built so the undo history belongs to the entry on screen: with the editor
+ * reused, a stale history would let one day's undo steps run against the
+ * next day's document. No update is emitted, so loading never looks like a
+ * user edit. */
+export function loadContent(editor: Editor, content: string): void {
+  const resolved = resolveEditorContent(content);
+  const doc = editor.schema.nodeFromJSON(
+    resolved || { type: "doc", content: [{ type: "paragraph" }] },
+  );
+  editor.view.updateState(
+    EditorState.create({ doc, plugins: editor.state.plugins }),
+  );
+}
+
 export function createEditor(
   element: HTMLElement,
   content: string,
   callbacks: EditorCallbacks,
 ): Editor {
-  let self: Editor | null = null;
   const endCreate = startTimer("editor.create");
   const editor = new Editor({
     element,
@@ -430,9 +445,7 @@ export function createEditor(
       Extension.create({
         name: "autosaveBridge",
         onUpdate() {
-          const end = startTimer("edit.serialize");
-          callbacks.onUpdate(JSON.stringify(self?.getJSON()));
-          end();
+          callbacks.onUpdate();
         },
       }),
     ],
@@ -446,7 +459,6 @@ export function createEditor(
     },
   });
   endCreate();
-  self = editor;
   installImagePaste(editor);
   return editor;
 }

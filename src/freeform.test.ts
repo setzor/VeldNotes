@@ -5,7 +5,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => false,
   convertFileSrc: (path: string) => path,
 }));
-import { createEditor } from "./editor";
+import { createEditor, loadContent } from "./editor";
 import { parsePos, placeNewBlock } from "./freeform";
 
 describe("freeform sheet", () => {
@@ -112,6 +112,33 @@ describe("sheet growth", () => {
     const sheet = editor.view.dom as HTMLElement;
     editor.commands.insertContent("just text");
     expect(sheet.style.getPropertyValue("--sheet-min-height")).toBe("");
+    editor.destroy();
+  });
+});
+
+describe("freeform sheet across days", () => {
+  it("does not restack blocks when another day is loaded", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const editor = createEditor(host, "", { onUpdate: () => {} });
+    const placedDay = JSON.stringify({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { freeformPos: "40,40" },
+          content: [{ type: "text", text: "placed" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "flow one" }] },
+        { type: "paragraph", content: [{ type: "text", text: "flow two" }] },
+      ],
+    });
+    loadContent(editor, placedDay);
+    const blocks = editor.getJSON().content ?? [];
+    expect(blocks).toHaveLength(3);
+    expect(blocks[1].attrs?.freeformPos ?? null).toBeNull();
+    expect(blocks[2].attrs?.freeformPos ?? null).toBeNull();
+    expect(editor.getText()).toContain("flow one");
     editor.destroy();
   });
 });

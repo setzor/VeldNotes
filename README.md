@@ -133,7 +133,7 @@ src/                  TypeScript frontend (thin UI layer)
   canvas.ts           free-form canvas editor overlay (Excalidraw, MIT)
   media.ts            media references -> asset-protocol URLs (no IPC bytes)
   clipboard.ts        image/sketch cut & copy with real clipboard payloads
-  autosave.ts         debounced autosave with in-flight chaining
+  autosave.ts         debounced autosave: deferred serialization, in-flight chaining
   paste.ts            image paste/drop -> Rust media store
   api.ts              typed wrappers around Tauri commands
   dates.ts            date helpers
