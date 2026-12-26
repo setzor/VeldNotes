@@ -10,8 +10,8 @@ import {
   saveEntry,
   type NotebookMeta,
 } from "./api";
-import { Autosave, SaveStatus } from "./autosave";
-import { createEditor } from "./editor";
+import { Autosave, type ContentSource, type SaveStatus } from "./autosave";
+import { createEditor, loadContent } from "./editor";
 import {
   addMonths,
   calendarGrid,
@@ -61,8 +61,8 @@ import {
   startTimer,
   time,
 } from "./perf";
+import { docHasContent } from "./entrycontent";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { JSONContent } from "@tiptap/core";
 
 let currentDate = "";
 let todayStr = "";
@@ -109,32 +109,15 @@ const coverEmojiEl = document.querySelector<HTMLSpanElement>("#cover-emoji")!;
 
 function refreshDeleteButton(): void {
   const end = startTimer("edit.deletecheck");
-  if (!editor) {
-    deleteBtnEl.hidden = true;
-    end();
-    return;
-  }
-  // Content is more than text: days holding only images or canvas sketches
-  // must still show the delete button.
-  deleteBtnEl.hidden = !entryHasContent(editor.getJSON());
+  deleteBtnEl.hidden = !editor || !docHasContent(editor.state.doc);
   end();
 }
 
-function entryHasContent(doc: JSONContent): boolean {
-  const blocks = doc.content;
-  if (!blocks?.length) return false;
-  return blocks.some((block) => {
-    if (block.type === "paragraph" || block.type === "heading") {
-      // any text, or an explicitly placed block on the freeform sheet
-      return (
-        !!block.content?.length || !!block.attrs?.freeformPos
-      );
-    }
-    return true;
-  });
-}
+let lastSaveStatus: SaveStatus | null = null;
 
 function setSaveStatus(status: SaveStatus): void {
+  if (status === lastSaveStatus) return;
+  lastSaveStatus = status;
   const labels: Record<SaveStatus, string> = {
     idle: "",
     saving: "saving…",
@@ -201,21 +184,35 @@ function setViewedMonth(month: string): void {
   renderCalendar();
 }
 
-function mountEntry(date: string, content: string): void {
-  currentDate = date;
-  entryDateEl.textContent = formatLong(date);
-  editor?.destroy();
-  editor = createEditor(editorHostEl, content, {
-    onUpdate: (docJson) => {
-      autosave?.update(docJson);
+function docSource(): ContentSource {
+  const doc = editor?.state.doc ?? null;
+  return () => {
+    const end = startTimer("edit.serialize");
+    const json = JSON.stringify(doc?.toJSON() ?? null);
+    end();
+    return json;
+  };
+}
+
+function ensureEditor(): Editor {
+  if (editor) return editor;
+  editor = createEditor(editorHostEl, "", {
+    onUpdate: () => {
+      autosave?.update(docSource());
       refreshDeleteButton();
     },
   });
+  return editor;
+}
+
+function mountEntry(date: string, content: string): void {
+  const current = ensureEditor();
+  loadContent(current, content);
+  currentDate = date;
+  entryDateEl.textContent = formatLong(date);
   autosave = new Autosave(
     (next) =>
-      time("save.write", () =>
-        saveEntry(activeNotebookId, date, next),
-      ),
+      time("save.write", () => saveEntry(activeNotebookId, date, next)),
     setSaveStatus,
     appSettings.autosaveDelayMs,
   );
@@ -229,7 +226,7 @@ function mountEntry(date: string, content: string): void {
   }
   refreshDeleteButton();
   refreshToolbar?.();
-  editor?.commands.focus("end");
+  current.commands.focus("end");
 }
 
 async function openDate(date: string): Promise<void> {
@@ -535,8 +532,6 @@ deleteBtnEl.addEventListener("click", () => {
       console.error("delete failed", err);
       return;
     }
-    editor?.destroy();
-    editor = null;
     const deletedDate = currentDate;
     currentDate = "";
     setSaveStatus("idle");
