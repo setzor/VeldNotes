@@ -98,6 +98,22 @@ pnpm tauri build      # bundle installers (.deb/.rpm/.AppImage, .msi/.exe)
 cd src-tauri && cargo test   # Rust core unit tests
 ```
 
+### ⏱️ Measuring startup and save cost
+
+An opt-in timing harness is built in, so UI work can be judged on numbers
+instead of guesses. With `pnpm tauri dev` it is already on; a release build
+needs `?perf=1` or `localStorage.setItem("veldnotes.perf", "1")`. In the
+webview DevTools console:
+
+```js
+__veldperf.report()   // boot, navigation, keystroke and save timings
+__veldperf.reset()    // clear samples before a clean run
+```
+
+Storage-side phases (manifest, write, fsync, rename) print to stderr when the
+app is launched with `VELDNOTES_PERF=1`, so a slow save can be attributed to
+the filesystem rather than the UI.
+
 ## 🗂️ Project structure
 
 ```
@@ -106,9 +122,10 @@ src-tauri/            Rust core (Tauri commands, storage, media)
   src/media.rs        SHA-256 hashing, extension sniffing, dedup filenames
   src/store.rs        filesystem layer: atomic entry writes, media store
   src/commands.rs     Tauri commands exposed to the frontend
+  src/perf.rs         opt-in phase timer for the storage hot paths
   src/lib.rs          app wiring
 src/                  TypeScript frontend (thin UI layer)
-  main.ts             boot: open today's entry, date strip
+  main.ts             boot: one bootstrap command, then reveal + today's page
   editor.ts           TipTap editor + expressive formatting + canvas block
   freeform.ts         type-anywhere sheet: click to place blocks (OneNote-style)
   typography.ts       per-selection font family/size marks
@@ -119,6 +136,7 @@ src/                  TypeScript frontend (thin UI layer)
   paste.ts            image paste/drop -> Rust media store
   api.ts              typed wrappers around Tauri commands
   dates.ts            date helpers
+  perf.ts             opt-in timing harness for UI hot paths
   styles.css          cozy theme (light + dark)
 ```
 
