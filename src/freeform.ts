@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 /**
@@ -10,8 +10,9 @@ import type { EditorView } from "@tiptap/pm/view";
  *   positioned on the sheet ("placed").
  * - Blocks without it keep normal document flow, so existing entries stay
  *   readable and migrate organically.
- * - Clicking empty sheet space creates a paragraph at the click point and
- *   focuses it, so you can click anywhere and start typing.
+ * - Placed blocks come only from an explicit move: dropping an image or a
+ *   sketch at a point. Clicks on empty sheet space stay with ProseMirror,
+ *   which places the caret in the nearest text instead of adding a block.
  * - Enter at the end of a placed block stacks the new block below it
  *   (x inherited, y advanced by the previous block's rendered height).
  */
@@ -68,21 +69,6 @@ function blockHeight(view: EditorView, pos: number): number | null {
     // not rendered
   }
   return null;
-}
-
-/** Insert an empty paragraph at (x, y) and focus it. */
-export function placeNewBlock(view: EditorView, x: number, y: number): void {
-  const { state } = view;
-  const paragraphType = state.schema.nodes.paragraph;
-  if (!paragraphType) return;
-  const pos = state.doc.content.size;
-  const tr = state.tr;
-  tr.insert(pos, paragraphType.create({ freeformPos: `${x},${y}` }));
-  tr.setSelection(
-    TextSelection.near(tr.doc.resolve(pos + 1), 1),
-  );
-  view.dispatch(tr);
-  view.focus();
 }
 
 const SHEET_PAD = 320;
@@ -189,19 +175,6 @@ export const FreeformSheet = Extension.create({
               growSheet(view);
             },
           };
-        },
-        props: {
-          handleDOMEvents: {
-            mousedown(view, event) {
-              const target = event.target as HTMLElement;
-              if (target !== view.dom) return false;
-              const rect = view.dom.getBoundingClientRect();
-              const x = Math.max(0, Math.round(event.clientX - rect.left));
-              const y = Math.max(0, Math.round(event.clientY - rect.top));
-              placeNewBlock(view, x, y);
-              return true;
-            },
-          },
         },
       }),
     ];

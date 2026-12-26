@@ -1110,10 +1110,9 @@ button {
   outline: none;
   font-family: var(--editor-font, var(--serif));
   position: relative;
-  /* freeform sheet: fill the visible area so there is room to click and
-     place blocks, without forcing an empty page to scroll. The sheet grows
-     on demand (the freeform plugin pads it as content approaches the
-     bottom). */
+  /* freeform sheet: fill the visible area so the page reads as a page,
+     without forcing an empty one to scroll. The sheet grows on demand (the
+     freeform plugin pads it as placed blocks approach the bottom). */
   min-height: var(--sheet-min-height, calc(100vh - 260px));
   cursor: text;
 }
