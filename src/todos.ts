@@ -115,9 +115,9 @@ function updateVisibility(): void {
   tabEl.hidden = !settings.todoPanelCollapsed;
 }
 
-export async function refreshTodos(): Promise<void> {
+export async function refreshTodos(today?: string): Promise<void> {
   const end = startTimer("todo.refresh");
-  todayStr = await todayDate();
+  todayStr = today || (await todayDate());
   todos = await listTodos();
   render();
   end();
