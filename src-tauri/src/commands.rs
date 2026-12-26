@@ -65,29 +65,29 @@ pub fn data_dir(app: AppHandle) -> String {
     default_data_dir(&app).to_string_lossy().into_owned()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_todos(state: State<'_, AppState>) -> Result<Vec<TodoItem>, String> {
     with_store(&state, |s| s.list_todos().map_err(|e| e.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_todo(state: State<'_, AppState>, text: String) -> Result<TodoItem, String> {
     with_store(&state, |s| s.add_todo(&text).map_err(|e| e.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_todo(state: State<'_, AppState>, id: String) -> Result<Vec<TodoItem>, String> {
     with_store(&state, |s| s.delete_todo(&id).map_err(|e| e.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_completed_todos(state: State<'_, AppState>) -> Result<Vec<TodoItem>, String> {
     with_store(&state, |s| {
         s.delete_completed_todos().map_err(|e| e.to_string())
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_todo_done(
     state: State<'_, AppState>,
     id: String,
@@ -108,12 +108,12 @@ pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_notebooks(state: State<'_, AppState>) -> Result<Vec<NotebookMeta>, String> {
     with_store(&state, |s| s.list_notebooks().map_err(|e| e.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_notebook(
     state: State<'_, AppState>,
     name: String,
@@ -126,7 +126,7 @@ pub fn create_notebook(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_notebook_emoji(
     state: State<'_, AppState>,
     id: String,
@@ -138,7 +138,7 @@ pub fn set_notebook_emoji(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rename_notebook(
     state: State<'_, AppState>,
     id: String,
@@ -149,7 +149,7 @@ pub fn rename_notebook(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_notebook_cover(
     state: State<'_, AppState>,
     id: String,
@@ -160,7 +160,55 @@ pub fn set_notebook_cover(
     })
 }
 
-#[tauri::command]
+#[derive(Debug, Clone, Serialize)]
+pub struct BootstrapPayload {
+    pub today: String,
+    pub active_notebook: String,
+    pub notebooks: Vec<NotebookMeta>,
+    pub dates: Vec<String>,
+    pub entry: EntryPayload,
+}
+
+#[tauri::command(async)]
+pub fn bootstrap(
+    state: State<'_, AppState>,
+    last_notebook: Option<String>,
+) -> Result<BootstrapPayload, String> {
+    let today = entry::today_local()
+        .format(entry::DATE_FORMAT)
+        .to_string();
+    with_store(&state, |s| {
+        let notebooks = s.list_notebooks().map_err(|e| e.to_string())?;
+        let active = match last_notebook {
+            Some(id) if notebooks.iter().any(|n| n.id == id) => id,
+            _ => notebooks
+                .first()
+                .map(|n| n.id.clone())
+                .ok_or_else(|| "no notebooks".to_string())?,
+        };
+        let date = entry::parse_date(&today).map_err(|e| e.to_string())?;
+        let dates = s
+            .list_dates(&active)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|d| d.format(entry::DATE_FORMAT).to_string())
+            .collect();
+        let content = s.read_entry(&active, &date).map_err(|e| e.to_string())?;
+        Ok(BootstrapPayload {
+            entry: EntryPayload {
+                date: today.clone(),
+                exists: content.is_some(),
+                content: content.unwrap_or_default(),
+            },
+            today,
+            active_notebook: active,
+            notebooks,
+            dates,
+        })
+    })
+}
+
+#[tauri::command(async)]
 pub fn get_entry(
     state: State<'_, AppState>,
     notebook: String,
@@ -181,7 +229,7 @@ pub fn get_entry(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_entry(
     state: State<'_, AppState>,
     notebook: String,
@@ -200,7 +248,7 @@ pub fn save_entry(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_entry(
     state: State<'_, AppState>,
     notebook: String,
@@ -212,7 +260,7 @@ pub fn delete_entry(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_entries(
     state: State<'_, AppState>,
     notebook: String,
@@ -228,7 +276,7 @@ pub fn list_entries(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_media(
     state: State<'_, AppState>,
     notebook: String,
@@ -250,7 +298,7 @@ pub struct MediaData {
     pub mime: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_media(
     state: State<'_, AppState>,
     notebook: String,
@@ -266,7 +314,7 @@ pub fn read_media(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn media_path(
     state: State<'_, AppState>,
     notebook: String,

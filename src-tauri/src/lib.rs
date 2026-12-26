@@ -19,6 +19,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::today_date,
             commands::data_dir,
+            commands::bootstrap,
             commands::open_external,
             commands::list_todos,
             commands::add_todo,

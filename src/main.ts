@@ -1,14 +1,13 @@
 import "./styles.css";
 import { Editor } from "@tiptap/core";
 import {
+  bootstrap,
   createNotebook,
   deleteEntry,
   getEntry,
   listEntries,
-  listNotebooks,
   renameNotebook,
   saveEntry,
-  todayDate,
   type NotebookMeta,
 } from "./api";
 import { Autosave, SaveStatus } from "./autosave";
@@ -62,6 +61,7 @@ import {
   startTimer,
   time,
 } from "./perf";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { JSONContent } from "@tiptap/core";
 
 let currentDate = "";
@@ -201,34 +201,25 @@ function setViewedMonth(month: string): void {
   renderCalendar();
 }
 
-async function openDate(date: string): Promise<void> {
-  if (!isValidDateString(date) || date === currentDate) return;
-  const endOpen = startTimer("date.open");
-  if ((await time("date.flush", () => autosave?.flushNow() ?? true)) === false) {
-    return;
-  }
-  const payload = await time("date.get", () =>
-    getEntry(activeNotebookId, date),
-  );
-  currentDate = payload.date;
-  entryDateEl.textContent = formatLong(payload.date);
-  const endSwap = startTimer("date.editorSwap");
+function mountEntry(date: string, content: string): void {
+  currentDate = date;
+  entryDateEl.textContent = formatLong(date);
   editor?.destroy();
-  editor = createEditor(editorHostEl, payload.content, {
+  editor = createEditor(editorHostEl, content, {
     onUpdate: (docJson) => {
       autosave?.update(docJson);
       refreshDeleteButton();
     },
   });
   autosave = new Autosave(
-    (content) =>
+    (next) =>
       time("save.write", () =>
-        saveEntry(activeNotebookId, currentDate, content),
+        saveEntry(activeNotebookId, date, next),
       ),
     setSaveStatus,
     appSettings.autosaveDelayMs,
   );
-  autosave.markLoaded(payload.content);
+  autosave.markLoaded(content);
   setSaveStatus("idle");
   todayBtnEl.disabled = currentDate === todayStr;
   if (monthKey(currentDate) !== viewedMonth) {
@@ -239,6 +230,19 @@ async function openDate(date: string): Promise<void> {
   refreshDeleteButton();
   refreshToolbar?.();
   editor?.commands.focus("end");
+}
+
+async function openDate(date: string): Promise<void> {
+  if (!isValidDateString(date) || date === currentDate) return;
+  const endOpen = startTimer("date.open");
+  if ((await time("date.flush", () => autosave?.flushNow() ?? true)) === false) {
+    return;
+  }
+  const payload = await time("date.get", () =>
+    getEntry(activeNotebookId, date),
+  );
+  const endSwap = startTimer("date.editorSwap");
+  mountEntry(payload.date, payload.content);
   endSwap();
   endOpen();
 }
@@ -597,27 +601,16 @@ window.addEventListener("keydown", (event) => {
 
 /* --- boot --------------------------------------------------------------------- */
 
-async function boot(): Promise<void> {
-  const endBoot = startTimer("boot.total");
-  todayStr = await time("boot.today", todayDate);
-  notebooks = await time("boot.notebooks", listNotebooks);
-  const last = loadLastNotebook();
-  activeNotebookId = notebooks.some((n) => n.id === last) ? last : notebooks[0].id;
-  setToolbarNotebook(activeNotebookId);
-  await time("boot.entries", refreshEntries);
-  renderCover();
-  renderWeekdays();
-  setViewedMonth(monthKey(todayStr));
-  await time("boot.firstEntry", () => openDate(todayStr));
-  endBoot();
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
 }
 
-/** Reveal the window only after the UI is themed and laid out, so the
- * user never sees a white flash before the theme applies. */
+/** Reveal the window once the themed shell is laid out, so the user never
+ * sees a white flash before the theme applies. */
 async function revealWindow(): Promise<void> {
-  const { getCurrentWindow } = await time("window.module", () =>
-    import("@tauri-apps/api/window"),
-  );
+  await nextFrame();
   const end = startTimer("window.show");
   const win = getCurrentWindow();
   await win.show();
@@ -625,23 +618,44 @@ async function revealWindow(): Promise<void> {
   end();
 }
 
+async function boot(): Promise<void> {
+  const endBoot = startTimer("boot.total");
+  const start = await time("boot.bootstrap", () =>
+    bootstrap(loadLastNotebook()),
+  );
+  todayStr = start.today;
+  notebooks = start.notebooks;
+  activeNotebookId = start.active_notebook;
+  setToolbarNotebook(activeNotebookId);
+  datesWithEntries = new Set(start.dates);
+  renderCover();
+  renderWeekdays();
+  setViewedMonth(monthKey(todayStr));
+  await time("boot.firstEntry", () =>
+    mountEntry(start.entry.date, start.entry.content),
+  );
+  await revealWindow().catch(() => {});
+  endBoot();
+}
+
+async function start(): Promise<void> {
+  try {
+    await boot();
+  } catch (err) {
+    console.error("boot failed", err);
+    await revealWindow().catch(() => {});
+  }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   initPerf();
   const endStartup = startTimer("app.startup");
   applyTheme(currentThemeId, currentMode);
   refreshToolbar = createToolbar(toolbarEl, () => editor);
-  void boot()
-    .catch((err) => console.error("boot failed", err))
-    .then(() => {
-      requestAnimationFrame(() => {
-        void revealWindow()
-          .catch(() => {})
-          .then(() => {
-            endStartup();
-            if (perfEnabled()) report();
-          });
-      });
-    });
+  void start().then(() => {
+    endStartup();
+    if (perfEnabled()) report();
+  });
 });
 
 window.addEventListener("beforeunload", () => {

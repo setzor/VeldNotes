@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -48,6 +49,7 @@ struct TodosFile {
 #[derive(Debug, Clone)]
 pub struct Store {
     root: PathBuf,
+    manifest_cache: RefCell<Option<Manifest>>,
 }
 
 fn sanitize_name(name: &str) -> String {
@@ -89,7 +91,10 @@ fn valid_emoji(emoji: Option<&str>) -> Option<String> {
 
 impl Store {
     pub fn new(root: PathBuf) -> Self {
-        Store { root }
+        Store {
+            root,
+            manifest_cache: RefCell::new(None),
+        }
     }
 
     fn manifest_path(&self) -> PathBuf {
@@ -141,9 +146,15 @@ impl Store {
     }
 
     fn read_manifest(&self) -> std::io::Result<Manifest> {
+        let cached = self.manifest_cache.borrow().clone();
+        if let Some(manifest) = cached {
+            return Ok(manifest);
+        }
         let raw = fs::read_to_string(self.manifest_path())?;
-        serde_json::from_str(&raw)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+        let manifest: Manifest = serde_json::from_str(&raw)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        *self.manifest_cache.borrow_mut() = Some(manifest.clone());
+        Ok(manifest)
     }
 
     fn write_manifest(&self, manifest: &Manifest) -> std::io::Result<()> {
@@ -153,7 +164,9 @@ impl Store {
             f.write_all(serde_json::to_string_pretty(manifest)?.as_bytes())?;
             f.sync_all()?;
         }
-        fs::rename(&tmp, self.manifest_path())
+        fs::rename(&tmp, self.manifest_path())?;
+        *self.manifest_cache.borrow_mut() = Some(manifest.clone());
+        Ok(())
     }
 
     /// Set a notebook's cover emoji. Pass None to remove the sticker.
@@ -858,6 +871,49 @@ mod tests {
         assert!(!store.save_entry("default", &d, "").unwrap());
         assert_eq!(store.read_entry("default", &d).unwrap(), None);
         assert!(!store.entries_dir("default").exists());
+    }
+
+    #[test]
+    fn manifest_cache_tracks_writes() {
+        let (_tmp, store) = store();
+        let created = store.create_notebook("Trips", "forest", None).unwrap();
+        let books = store.list_notebooks().unwrap();
+        assert!(books.iter().any(|n| n.id == created.id));
+
+        store.rename_notebook(&created.id, "Hikes").unwrap();
+        let books = store.list_notebooks().unwrap();
+        assert!(books.iter().any(|n| n.id == created.id && n.name == "Hikes"));
+    }
+
+    #[test]
+    fn manifest_cache_serves_reads_without_touching_disk() {
+        let (_tmp, store) = store();
+        assert_eq!(store.list_notebooks().unwrap()[0].id, "default");
+
+        let replaced = r#"{"notebooks":[{"id":"other","name":"Other","cover":"kraft"}]}"#;
+        fs::write(store.manifest_path(), replaced).unwrap();
+
+        let books = store.list_notebooks().unwrap();
+        assert_eq!(books.len(), 1);
+        assert_eq!(books[0].id, "default");
+
+        let reopened = Store::new(store.root.clone());
+        assert_eq!(reopened.list_notebooks().unwrap()[0].id, "other");
+    }
+
+    #[test]
+    fn saving_after_a_manifest_change_still_validates_the_notebook() {
+        let (_tmp, store) = store();
+        let created = store.create_notebook("Trips", "forest", None).unwrap();
+        let d = date(2024, 4, 1);
+        store
+            .save_entry(&created.id, &d, "{\"type\":\"doc\"}")
+            .unwrap();
+        assert_eq!(
+            store.read_entry(&created.id, &d).unwrap(),
+            Some("{\"type\":\"doc\"}".to_string())
+        );
+        assert!(store.save_entry("nope", &d, "{}").is_err());
     }
 }
 

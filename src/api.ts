@@ -17,6 +17,14 @@ export interface NotebookMeta {
   emoji?: string | null;
 }
 
+export interface BootstrapPayload {
+  today: string;
+  active_notebook: string;
+  notebooks: NotebookMeta[];
+  dates: string[];
+  entry: EntryPayload;
+}
+
 export interface MediaPayload {
   reference: string;
   filename: string;
@@ -32,6 +40,12 @@ export function dataDir(): Promise<string> {
 
 export function openExternal(url: string): Promise<void> {
   return invoke<void>("open_external", { url });
+}
+
+export function bootstrap(
+  lastNotebook: string | null,
+): Promise<BootstrapPayload> {
+  return invoke<BootstrapPayload>("bootstrap", { lastNotebook });
 }
 
 export function listNotebooks(): Promise<NotebookMeta[]> {
