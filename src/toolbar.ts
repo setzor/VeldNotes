@@ -5,6 +5,7 @@ import { setPasteNotebook } from "./paste";
 import { EDITOR_FONTS } from "./fonts";
 import { FONTSIZE_CHOICES } from "./settings";
 import { toggleStickerPicker } from "./stickers";
+import { startTimer } from "./perf";
 
 let activeNotebook = "default";
 
@@ -373,6 +374,7 @@ export function createToolbar(
   };
 
   const update = (): void => {
+    const end = startTimer("toolbar.update");
     const editor = getEditor();
     watchToolbarEditor(editor, scheduleUpdate);
     const inTable = editor ? editor.isActive("table") : false;
@@ -411,6 +413,7 @@ export function createToolbar(
         el.classList.toggle("active", btn.active(editor));
       }
     }
+    end();
   };
   document.addEventListener("selectionchange", scheduleUpdate);
   update();

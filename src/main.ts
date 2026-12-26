@@ -55,6 +55,13 @@ import { applyDefaultFontStack, fontStack } from "./fonts";
 import { installContextMenu, setEditorAccessor, setSidebarActions } from "./contextmenu";
 import { installNotebookSettings, openNotebookSettings } from "./notebooksettings";
 import { attachSubtitleEditing, loadSubtitleFor } from "./subtitle";
+import {
+  initPerf,
+  perfEnabled,
+  report,
+  startTimer,
+  time,
+} from "./perf";
 import type { JSONContent } from "@tiptap/core";
 
 let currentDate = "";
@@ -101,13 +108,16 @@ const shelfEmojisEl = document.querySelector<HTMLDivElement>("#shelf-emojis")!;
 const coverEmojiEl = document.querySelector<HTMLSpanElement>("#cover-emoji")!;
 
 function refreshDeleteButton(): void {
+  const end = startTimer("edit.deletecheck");
   if (!editor) {
     deleteBtnEl.hidden = true;
+    end();
     return;
   }
   // Content is more than text: days holding only images or canvas sketches
   // must still show the delete button.
   deleteBtnEl.hidden = !entryHasContent(editor.getJSON());
+  end();
 }
 
 function entryHasContent(doc: JSONContent): boolean {
@@ -193,10 +203,16 @@ function setViewedMonth(month: string): void {
 
 async function openDate(date: string): Promise<void> {
   if (!isValidDateString(date) || date === currentDate) return;
-  if ((await autosave?.flushNow()) === false) return;
-  const payload = await getEntry(activeNotebookId, date);
+  const endOpen = startTimer("date.open");
+  if ((await time("date.flush", () => autosave?.flushNow() ?? true)) === false) {
+    return;
+  }
+  const payload = await time("date.get", () =>
+    getEntry(activeNotebookId, date),
+  );
   currentDate = payload.date;
   entryDateEl.textContent = formatLong(payload.date);
+  const endSwap = startTimer("date.editorSwap");
   editor?.destroy();
   editor = createEditor(editorHostEl, payload.content, {
     onUpdate: (docJson) => {
@@ -205,7 +221,10 @@ async function openDate(date: string): Promise<void> {
     },
   });
   autosave = new Autosave(
-    (content) => saveEntry(activeNotebookId, currentDate, content),
+    (content) =>
+      time("save.write", () =>
+        saveEntry(activeNotebookId, currentDate, content),
+      ),
     setSaveStatus,
     appSettings.autosaveDelayMs,
   );
@@ -220,6 +239,8 @@ async function openDate(date: string): Promise<void> {
   refreshDeleteButton();
   refreshToolbar?.();
   editor?.commands.focus("end");
+  endSwap();
+  endOpen();
 }
 
 /* --- notebook shelf --------------------------------------------------------- */
@@ -577,34 +598,49 @@ window.addEventListener("keydown", (event) => {
 /* --- boot --------------------------------------------------------------------- */
 
 async function boot(): Promise<void> {
-  todayStr = await todayDate();
-  notebooks = await listNotebooks();
+  const endBoot = startTimer("boot.total");
+  todayStr = await time("boot.today", todayDate);
+  notebooks = await time("boot.notebooks", listNotebooks);
   const last = loadLastNotebook();
   activeNotebookId = notebooks.some((n) => n.id === last) ? last : notebooks[0].id;
   setToolbarNotebook(activeNotebookId);
-  await refreshEntries();
+  await time("boot.entries", refreshEntries);
   renderCover();
   renderWeekdays();
   setViewedMonth(monthKey(todayStr));
-  await openDate(todayStr);
+  await time("boot.firstEntry", () => openDate(todayStr));
+  endBoot();
 }
 
 /** Reveal the window only after the UI is themed and laid out, so the
  * user never sees a white flash before the theme applies. */
 async function revealWindow(): Promise<void> {
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const { getCurrentWindow } = await time("window.module", () =>
+    import("@tauri-apps/api/window"),
+  );
+  const end = startTimer("window.show");
   const win = getCurrentWindow();
   await win.show();
   await win.setFocus();
+  end();
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  initPerf();
+  const endStartup = startTimer("app.startup");
   applyTheme(currentThemeId, currentMode);
   refreshToolbar = createToolbar(toolbarEl, () => editor);
   void boot()
     .catch((err) => console.error("boot failed", err))
     .then(() => {
-      requestAnimationFrame(() => void revealWindow().catch(() => {}));
+      requestAnimationFrame(() => {
+        void revealWindow()
+          .catch(() => {})
+          .then(() => {
+            endStartup();
+            if (perfEnabled()) report();
+          });
+      });
     });
 });
 

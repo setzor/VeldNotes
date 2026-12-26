@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::entry;
 use crate::media;
+use crate::perf::Timer;
 
 const MANIFEST_FILE: &str = "notebooks.json";
 const TODOS_FILE: &str = "todos.json";
@@ -460,7 +461,9 @@ impl Store {
         date: &chrono::NaiveDate,
         content: &str,
     ) -> std::io::Result<bool> {
+        let mut perf = Timer::start();
         self.require_notebook(notebook)?;
+        perf.split("manifest");
         let path = self.entry_path(notebook, date)?;
         let created = !path.exists();
         if content.is_empty() {
@@ -468,17 +471,23 @@ impl Store {
         }
         let entries = self.entries_dir(notebook);
         fs::create_dir_all(&entries)?;
+        perf.split("dirs");
         let tmp = entries.join(format!(".{}.tmp", entry::entry_filename(date)));
         {
             let mut f = fs::File::create(&tmp)?;
             f.write_all(content.as_bytes())?;
+            perf.split("write");
             f.sync_all()?;
+            perf.split("fsync");
         }
         fs::rename(&tmp, &path)?;
+        perf.split("rename");
         let legacy = self.legacy_entry_path(notebook, date)?;
         if legacy.exists() {
             let _ = fs::remove_file(&legacy);
         }
+        perf.split("legacy");
+        perf.finish("save_entry");
         Ok(created)
     }
 
@@ -501,7 +510,9 @@ impl Store {
 
     /// List all dates that have an entry file, ascending.
     pub fn list_dates(&self, notebook: &str) -> std::io::Result<Vec<chrono::NaiveDate>> {
+        let mut perf = Timer::start();
         self.require_notebook(notebook)?;
+        perf.split("manifest");
         let entries = self.entries_dir(notebook);
         let mut dates = Vec::new();
         match fs::read_dir(&entries) {
@@ -517,8 +528,11 @@ impl Store {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e),
         }
+        perf.split("scan");
         dates.sort_unstable();
         dates.dedup();
+        perf.split("sort");
+        perf.finish("list_dates");
         Ok(dates)
     }
 
