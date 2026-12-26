@@ -11,6 +11,8 @@ const invoke = vi.fn(async (cmd: string) => {
 });
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: unknown) => invoke(cmd as string),
+  isTauri: () => false,
+  convertFileSrc: (path: string) => path,
 }));
 import { createEditor } from "./editor";
 import { looksLikeImage } from "./paste";

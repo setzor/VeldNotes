@@ -8,6 +8,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     return {};
   }),
+  isTauri: () => false,
+  convertFileSrc: (path: string) => path,
 }));
 
 import { createEditor } from "./editor";

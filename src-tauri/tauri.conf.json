@@ -31,7 +31,6 @@
         "enable": true,
         "scope": [
           "$APPDATA/**",
-          "$HOME/**",
           "$DATA/**"
         ]
       }

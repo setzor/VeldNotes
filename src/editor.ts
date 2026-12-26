@@ -20,11 +20,13 @@ import { Typography } from "./typography";
 import { FreeformSheet } from "./freeform";
 import { Sticker } from "./stickers";
 import { tiptapContentFromMarkdown } from "./legacyMarkdown";
+import { mediaAssetUrl, resetMediaCache } from "./media";
 import { startTimer, time } from "./perf";
 
 let activeNotebook = "default";
 
 export function setActiveNotebook(notebook: string): void {
+  if (notebook !== activeNotebook) resetMediaCache();
   activeNotebook = notebook;
 }
 
@@ -96,13 +98,25 @@ const LocalMediaImage = Image.extend({
       const src = node.attrs.src as string;
       if (src.startsWith("../media/")) {
         img.dataset.pendingSrc = src;
-        void time("image.load", () => readMedia(activeNotebook, src))
-          .then(({ data, mime }) => {
-            img.src = mediaDataUrl(data, mime);
-          })
-          .catch(() => {
-            img.alt = "image unavailable";
-          });
+        let fellBack = false;
+        const loadThroughStore = (): void => {
+          if (fellBack) return;
+          fellBack = true;
+          void time("image.load", () => readMedia(activeNotebook, src))
+            .then(({ data, mime }) => {
+              img.src = mediaDataUrl(data, mime);
+            })
+            .catch(() => {
+              img.alt = "image unavailable";
+            });
+        };
+        const endAsset = startTimer("image.asset");
+        img.addEventListener("load", () => endAsset(), { once: true });
+        img.addEventListener("error", loadThroughStore, { once: true });
+        void mediaAssetUrl(activeNotebook, src).then((url) => {
+          if (url) img.src = url;
+          else loadThroughStore();
+        });
       } else {
         img.src = src;
       }
