@@ -25,6 +25,16 @@
   <icon type="remote">https://raw.githubusercontent.com/setzor/VeldNotes/main/src-tauri/icons/512x512.png</icon>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.3" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Snappier start: opening the app takes one backend round trip instead of four and no longer contacts the network at all, and the window appears as soon as today's page is ready.</li>
+          <li>Photos and sketches now load straight from disk instead of being copied through the backend, so picture-heavy entries open much faster; copying an image to the clipboard is faster too.</li>
+          <li>Typing no longer re-serialises the whole page on every keystroke, and switching between days reuses the editor instead of rebuilding it.</li>
+          <li>New spellcheck switch in Settings, and an opt-in performance timing harness for anyone measuring startup or save cost.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-12">
       <description>
         <ul>
