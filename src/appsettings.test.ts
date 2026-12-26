@@ -27,6 +27,7 @@ describe("app settings dialog", () => {
     expect(dialog.querySelectorAll("#as-modes button").length).toBe(3);
     expect(dialog.querySelectorAll("#as-autosave button").length).toBe(4);
     expect(dialog.querySelectorAll("#as-weekday button").length).toBe(3);
+    expect(dialog.querySelectorAll("#as-spellcheck button").length).toBe(2);
     expect(dialog.querySelector("#as-datadir")?.textContent).toContain("com.veldnotes.app");
     const fontSel = dialog.querySelector<HTMLSelectElement>("#as-font");
     const sizeSel = dialog.querySelector<HTMLSelectElement>("#as-fontsize");
@@ -53,6 +54,14 @@ describe("app settings dialog", () => {
     lazy.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect((changed as { autosaveDelayMs: number }).autosaveDelayMs).toBe(4000);
     expect(loadSettings().autosaveDelayMs).toBe(4000);
+
+    const spellOff = Array.from(
+      dialog.querySelectorAll<HTMLButtonElement>("#as-spellcheck button"),
+    ).find((b) => b.textContent === "Off")!;
+    spellOff.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect((changed as { spellcheck: boolean }).spellcheck).toBe(false);
+    expect(loadSettings().spellcheck).toBe(false);
+    expect(spellOff.classList.contains("active")).toBe(true);
 
     closeAppSettings();
     expect(overlay.hidden).toBe(true);
