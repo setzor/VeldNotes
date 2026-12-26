@@ -114,6 +114,22 @@ Storage-side phases (manifest, write, fsync, rename) print to stderr when the
 app is launched with `VELDNOTES_PERF=1`, so a slow save can be attributed to
 the filesystem rather than the UI.
 
+Each label reports count / min / median / p90 / max:
+
+| Label | Covers |
+|---|---|
+| `app.startup` | first script evaluation until the window is revealed |
+| `boot.total`, `boot.bootstrap` | the whole startup and its single command |
+| `boot.firstEntry`, `editor.create` | building the editor and mounting the first day |
+| `window.show` | `show()` + `setFocus()` |
+| `date.open`, `date.flush`, `date.get`, `date.editorSwap` | one day switch, split by stage |
+| `notebook.switch` | switching notebooks |
+| `image.asset`, `image.load` | time for an image to appear (asset protocol vs fallback) |
+| `save.write` | the save round trip as the user feels it |
+| `edit.serialize` | document serialization, now once per save |
+| `edit.deletecheck`, `toolbar.update` | per-keystroke work that has to stay small |
+| `todo.refresh` | reloading the to-do panel |
+
 ## 🗂️ Project structure
 
 ```
@@ -140,6 +156,48 @@ src/                  TypeScript frontend (thin UI layer)
   perf.ts             opt-in timing harness for UI hot paths
   styles.css          cozy theme (light + dark)
 ```
+
+## ⚡ Performance invariants
+
+The frontend is a thin layer over the Rust core, and a handful of deliberate
+choices keep it that way. Each exists because an earlier version paid for it on
+every keystroke, launch or day switch; undoing one brings that cost back.
+
+- **One editor per session.** `ensureEditor` in `main.ts` builds the TipTap
+  editor once and `loadContent` swaps the day, rebuilding the editor state so
+  the undo history belongs to the entry on screen. Rebuilding the editor per day
+  also rebuilt the schema and every image and sketch node view.
+- **Serialization happens at save time.** `Autosave.update` takes a
+  `ContentSource` thunk, so typing only queues work plus a cheap walk of the
+  ProseMirror document for the delete button (`entrycontent.ts`). The document
+  is serialized once per save. Anything expensive added to the `onUpdate` path
+  reintroduces a per-keystroke cost.
+- **Media is never shipped over IPC to be displayed.** `media.ts` resolves a
+  `../media/<hash>` reference to an asset-protocol URL, one `media_path` lookup
+  per notebook and filename, cached until the notebook changes. `read_media`
+  returns raw bytes and serves only clipboard copy/cut and the fallback when an
+  asset URL fails. Returning bytes as a JSON array for display would make a 3 MB
+  photo a 10.7 MB payload again.
+- **Disk work stays off the main thread.** Commands that touch the filesystem
+  are `#[tauri::command(async)]`; only `today_date`, `data_dir` and
+  `open_external` stay synchronous. `Store` sits behind one mutex and caches the
+  notebook manifest in memory, refreshing it on write, so saving an entry no
+  longer re-reads `notebooks.json`.
+- **One round trip per screen change.** Startup and notebook switching both use
+  the single `bootstrap` command, which returns today's date, the notebook list,
+  the active notebook, the entry dates and the entry.
+- **Startup does only layout.** The window is revealed once the entry is
+  mounted, the sticker picker is built on first open, and the GitHub release
+  check runs when About is opened rather than at launch.
+- **Asset protocol scope stays narrow.** `assetProtocol.scope` is the journal
+  data root (`$APPDATA/**`, `$DATA/**`); widening it to `$HOME/**` would expose
+  every file under the user's home to the webview.
+
+**Known remaining cost: sketch weight.** A canvas sketch keeps its scene (capped
+at 2 MB) and an SVG preview (capped at 120 KB) inside the day's JSON, so every
+save rewrites them. Typing no longer pays for it, saving still does. Fixing that
+means changing the "one self-contained JSON per day" data format, which is a
+product decision rather than a cleanup.
 
 ## 📱 Design notes for future mobile
 
