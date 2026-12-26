@@ -292,24 +292,15 @@ pub fn save_media(
     })
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct MediaData {
-    pub data: Vec<u8>,
-    pub mime: String,
-}
-
 #[tauri::command(async)]
 pub fn read_media(
     state: State<'_, AppState>,
     notebook: String,
     reference: String,
-) -> Result<MediaData, String> {
+) -> Result<tauri::ipc::Response, String> {
     with_store(&state, |s| {
         s.read_media(&notebook, &reference)
-            .map(|(data, mime)| MediaData {
-                data,
-                mime: mime.to_string(),
-            })
+            .map(|(data, _mime)| tauri::ipc::Response::new(data))
             .ok_or_else(|| "media not found".to_string())
     })
 }

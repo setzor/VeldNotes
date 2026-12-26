@@ -10,7 +10,7 @@ const invoke = vi.fn(async (cmd: string, _args?: Record<string, unknown>) => {
       84, 120, 156, 99, 250, 207, 192, 80, 12, 0, 15, 204, 2, 73, 131, 44,
       223, 243, 216, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
     ];
-    return { data: png, mime: "image/png" };
+    return png;
   }
   return {};
 });

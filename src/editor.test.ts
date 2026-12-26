@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, _args: Record<string, unknown>) => {
     if (cmd === "read_media") {
-      return { data: Array.from(new Uint8Array([137, 80, 78, 71])), mime: "image/png" };
+      return new Uint8Array([137, 80, 78, 71]).buffer;
     }
     return {};
   }),
