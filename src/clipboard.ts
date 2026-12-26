@@ -32,7 +32,7 @@ async function writeImageToClipboard(reference: string): Promise<boolean> {
   }
   try {
     const { data, mime } = await readMedia(activeNotebook, reference);
-    const bytes = new Uint8Array(data);
+    const bytes = data;
     const type = mime.startsWith("image/") ? mime : "image/png";
     const blob = new Blob([bytes], { type });
     const html =

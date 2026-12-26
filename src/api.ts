@@ -151,23 +151,51 @@ export function mediaPath(
 }
 
 export interface MediaData {
-  data: number[];
+  data: Uint8Array;
   mime: string;
 }
 
-export function readMedia(
+const MIME_BY_EXTENSION: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  svg: "image/svg+xml",
+};
+
+/** Media files are stored as `<sha256>.<ext>`, so the extension is the type
+ * marker; anything else is served as opaque bytes. */
+function mediaMime(reference: string): string {
+  const name = reference.slice(reference.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  const ext = dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
+  return MIME_BY_EXTENSION[ext] ?? "application/octet-stream";
+}
+
+function toBytes(raw: ArrayBuffer | Uint8Array | number[]): Uint8Array {
+  if (raw instanceof Uint8Array) return raw;
+  if (raw instanceof ArrayBuffer) return new Uint8Array(raw);
+  return Uint8Array.from(raw);
+}
+
+export async function readMedia(
   notebook: string,
   reference: string,
 ): Promise<MediaData> {
-  return invoke<MediaData>("read_media", { notebook, reference });
+  const raw = await invoke<ArrayBuffer | Uint8Array | number[]>("read_media", {
+    notebook,
+    reference,
+  });
+  return { data: toBytes(raw), mime: mediaMime(reference) };
 }
 
-export function mediaDataUrl(data: number[], mime: string): string {
-  const bytes = new Uint8Array(data);
+export function mediaDataUrl(data: Uint8Array, mime: string): string {
   let binary = "";
   const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  for (let i = 0; i < data.length; i += chunk) {
+    binary += String.fromCharCode(...data.subarray(i, i + chunk));
   }
   return `data:${mime};base64,${btoa(binary)}`;
 }

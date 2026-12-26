@@ -5,7 +5,7 @@ const invoke = vi.fn(async (cmd: string) => {
     return { reference: "../media/storedhash.png", filename: "storedhash.png" };
   }
   if (cmd === "read_media") {
-    return { data: [137, 80, 78, 71], mime: "image/png" };
+    return [137, 80, 78, 71];
   }
   return {};
 });
