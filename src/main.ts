@@ -34,6 +34,7 @@ import {
 import {
   coverColors,
   COVER_EMOJIS,
+  DEFAULT_COVER,
   fetchNotebooks,
   loadLastNotebook,
   renderCoverChoices,
@@ -334,13 +335,23 @@ shelfFormEl.addEventListener("submit", (event) => {
   void createNotebook(name, newNotebookCover, newNotebookEmoji).then(async (meta) => {
     notebooks = await fetchNotebooks();
     shelfNameEl.value = "";
+    syncCoverChoices(DEFAULT_COVER);
     renderShelfPopover();
     await switchNotebook(meta.id);
     shelfPopEl.hidden = true;
   });
 });
 
-newNotebookCover = renderCoverChoices(shelfCoversEl);
+function syncCoverChoices(selected: string): void {
+  newNotebookCover = renderCoverChoices(shelfCoversEl, {
+    selected,
+    onChange: (cover) => {
+      newNotebookCover = cover;
+    },
+  });
+}
+
+syncCoverChoices(DEFAULT_COVER);
 
 let newNotebookEmoji: string | null = null;
 {
