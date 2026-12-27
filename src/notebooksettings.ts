@@ -80,7 +80,7 @@ let chosenEmoji: string | null = null;
 export function openNotebookSettings(nb: NotebookMeta): void {
   if (!dialogEl || !overlayEl) return;
   activeTarget = nb;
-  chosenCover = normalizeCover(nb.cover);
+  chosenCover = nb.cover;
   chosenEmoji = nb.emoji ?? null;
 
   const nameInput = dialogEl.querySelector<HTMLInputElement>("#nb-name")!;
@@ -128,11 +128,12 @@ async function save(): Promise<void> {
 function renderCoverChoices(): void {
   const host = dialogEl?.querySelector<HTMLDivElement>("#nb-covers");
   if (!host) return;
+  const shown = normalizeCover(chosenCover);
   host.textContent = "";
   for (const style of COVER_STYLES) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "cover-dot big" + (style.id === chosenCover ? " active" : "");
+    b.className = "cover-dot big" + (style.id === shown ? " active" : "");
     b.title = style.label;
     b.style.background = `linear-gradient(135deg, ${style.colors[0]}, ${style.colors[1]})`;
     b.addEventListener("click", () => {

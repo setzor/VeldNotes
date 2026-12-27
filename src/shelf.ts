@@ -62,7 +62,7 @@ export function coverLabel(cover: string): string {
 }
 
 /** The cover a notebook gets when nothing (or nothing valid) is chosen. */
-export const DEFAULT_COVER: string = COVER_STYLES[0].id;
+export const DEFAULT_COVER: CoverId = COVER_STYLES[0].id;
 
 /** Map any stored cover value onto a style the picker and swatches can show,
  * so a dot is always selected and matches the colour actually painted. */
