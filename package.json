@@ -15,6 +15,7 @@
   "dependencies": {
     "@excalidraw/excalidraw": "^0.17.6",
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2",
     "@tiptap/core": "^2.11.0",
     "@tiptap/extension-color": "^2.27.3",
     "@tiptap/extension-highlight": "^2.27.3",

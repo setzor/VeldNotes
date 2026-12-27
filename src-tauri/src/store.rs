@@ -40,6 +40,53 @@ pub struct TodoItem {
     pub completed_on: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchResult {
+    pub date: String,
+    pub snippet: String,
+}
+
+/// Build a short snippet around the match position, with ellipsis markers.
+fn make_snippet(text: &str, match_pos: usize, query_len: usize) -> String {
+    const CONTEXT: usize = 60;
+    let start = match_pos.saturating_sub(CONTEXT);
+    let end = (match_pos + query_len + CONTEXT).min(text.len());
+
+    // Snap to char boundaries to avoid panics on multi-byte UTF-8.
+    let start = floor_char_boundary(text, start);
+    let end = ceil_char_boundary(text, end);
+
+    let mut snippet = String::new();
+    if start > 0 {
+        snippet.push('…');
+    }
+    snippet.push_str(text[start..end].replace('\n', " ").trim());
+    if end < text.len() {
+        snippet.push('…');
+    }
+    snippet
+}
+
+fn floor_char_boundary(text: &str, mut index: usize) -> usize {
+    if index >= text.len() {
+        return text.len();
+    }
+    while !text.is_char_boundary(index) {
+        index -= 1;
+    }
+    index
+}
+
+fn ceil_char_boundary(text: &str, mut index: usize) -> usize {
+    if index >= text.len() {
+        return text.len();
+    }
+    while !text.is_char_boundary(index) {
+        index += 1;
+    }
+    index
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct TodosFile {
     #[serde(default)]
@@ -549,6 +596,39 @@ impl Store {
         Ok(dates)
     }
 
+    /// Search all entries in a notebook for a query string (case-insensitive).
+    /// Returns matching dates with a short snippet around the first match.
+    pub fn search_entries(
+        &self,
+        notebook: &str,
+        query: &str,
+    ) -> std::io::Result<Vec<SearchResult>> {
+        let query = query.trim();
+        if query.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.require_notebook(notebook)?;
+        let query_lower = query.to_lowercase();
+        let dates = self.list_dates(notebook)?;
+        let mut results = Vec::new();
+
+        for date in dates {
+            let Some(content) = self.read_entry(notebook, &date)? else {
+                continue;
+            };
+            let text = crate::pdf::extract_plain_text(&content);
+            let text_lower = text.to_lowercase();
+            if let Some(pos) = text_lower.find(&query_lower) {
+                let snippet = make_snippet(&text, pos, query.len());
+                results.push(SearchResult {
+                    date: date.format(entry::DATE_FORMAT).to_string(),
+                    snippet,
+                });
+            }
+        }
+        Ok(results)
+    }
+
     /// Store pasted image bytes under a content-hash filename. Deduplicated:
     /// identical bytes are written at most once. Returns the stored filename;
     /// the media reference relative to the entry file is
@@ -987,5 +1067,131 @@ mod todo_delete_tests {
 
         let todos = store.delete_completed_todos().unwrap();
         assert_eq!(todos.len(), 0);
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn store() -> (TempDir, Store) {
+        let tmp = TempDir::new().unwrap();
+        let store = Store::new(tmp.path().join("journal"));
+        store.init().unwrap();
+        (tmp, store)
+    }
+
+    fn date(y: i32, m: u32, d: u32) -> chrono::NaiveDate {
+        chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    }
+
+    fn tiptap_doc(text: &str) -> String {
+        format!(
+            r#"{{"type":"doc","content":[{{"type":"paragraph","content":[{{"type":"text","text":"{}"}}]}}]}}"#,
+            text
+        )
+    }
+
+    #[test]
+    fn search_finds_matching_entries() {
+        let (_tmp, store) = store();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("hello world"))
+            .unwrap();
+        store
+            .save_entry("default", &date(2024, 1, 6), &tiptap_doc("goodbye world"))
+            .unwrap();
+        store
+            .save_entry("default", &date(2024, 1, 7), &tiptap_doc("nothing relevant"))
+            .unwrap();
+
+        let results = store.search_entries("default", "world").unwrap();
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].date, "2024-01-05");
+        assert_eq!(results[1].date, "2024-01-06");
+    }
+
+    #[test]
+    fn search_is_case_insensitive() {
+        let (_tmp, store) = store();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("Hello World"))
+            .unwrap();
+
+        let results = store.search_entries("default", "hello").unwrap();
+        assert_eq!(results.len(), 1);
+        let results = store.search_entries("default", "HELLO").unwrap();
+        assert_eq!(results.len(), 1);
+    }
+
+    #[test]
+    fn search_returns_snippet_around_match() {
+        let (_tmp, store) = store();
+        let long_text = format!("{} target {}", "a".repeat(100), "b".repeat(100));
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc(&long_text))
+            .unwrap();
+
+        let results = store.search_entries("default", "target").unwrap();
+        assert_eq!(results.len(), 1);
+        assert!(results[0].snippet.contains("target"));
+        assert!(results[0].snippet.len() < long_text.len());
+    }
+
+    #[test]
+    fn search_empty_query_returns_nothing() {
+        let (_tmp, store) = store();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("hello"))
+            .unwrap();
+
+        assert!(store.search_entries("default", "").unwrap().is_empty());
+        assert!(store.search_entries("default", "   ").unwrap().is_empty());
+    }
+
+    #[test]
+    fn search_no_match_returns_empty() {
+        let (_tmp, store) = store();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("hello world"))
+            .unwrap();
+
+        assert!(store.search_entries("default", "xyz").unwrap().is_empty());
+    }
+
+    #[test]
+    fn search_scoped_to_notebook() {
+        let (_tmp, store) = store();
+        let nb = store.create_notebook("Other", "forest", None).unwrap();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("unique term"))
+            .unwrap();
+        store
+            .save_entry(&nb.id, &date(2024, 1, 5), &tiptap_doc("different content"))
+            .unwrap();
+
+        let results = store.search_entries("default", "unique").unwrap();
+        assert_eq!(results.len(), 1);
+        let results = store.search_entries(&nb.id, "unique").unwrap();
+        assert!(results.is_empty());
+    }
+
+    #[test]
+    fn search_unknown_notebook_fails() {
+        let (_tmp, store) = store();
+        assert!(store.search_entries("nope", "query").is_err());
+    }
+
+    #[test]
+    fn snippet_handles_multibyte_utf8() {
+        let (_tmp, store) = store();
+        store
+            .save_entry("default", &date(2024, 1, 5), &tiptap_doc("héllo wörld गाँव"))
+            .unwrap();
+
+        let results = store.search_entries("default", "wörld").unwrap();
+        assert_eq!(results.len(), 1);
+        assert!(results[0].snippet.contains("wörld"));
     }
 }

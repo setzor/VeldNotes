@@ -64,6 +64,8 @@ import {
 } from "./perf";
 import { docHasContent } from "./entrycontent";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { installSearch, openSearch, isSearchOpen } from "./search";
+import { installExportPdf, exportCurrentEntryPdf } from "./exportpdf";
 
 let currentDate = "";
 let todayStr = "";
@@ -99,6 +101,8 @@ const confirmOkEl = document.querySelector<HTMLButtonElement>("#confirm-ok")!;
 const confirmCancelEl = document.querySelector<HTMLButtonElement>("#confirm-cancel")!;
 const settingsBtnEl = document.querySelector<HTMLButtonElement>("#settings-btn")!;
 const aboutBtnEl = document.querySelector<HTMLButtonElement>("#about-btn")!;
+const searchBtnEl = document.querySelector<HTMLButtonElement>("#search-btn")!;
+const exportPdfBtnEl = document.querySelector<HTMLButtonElement>("#export-pdf-btn")!;
 const toolbarEl = document.querySelector<HTMLDivElement>("#toolbar")!;
 const shelfPopEl = document.querySelector<HTMLDivElement>("#shelf-popover")!;
 const shelfGridEl = document.querySelector<HTMLDivElement>("#shelf-grid")!;
@@ -440,6 +444,36 @@ aboutBtnEl.addEventListener("click", () => {
   openAbout();
 });
 
+/* --- search & PDF export ---------------------------------------------------- */
+
+installSearch({
+  getNotebookId: () => activeNotebookId,
+  onResultClick: (date) => void openDate(date),
+});
+
+installExportPdf({
+  getNotebookId: () => activeNotebookId,
+  getCurrentDate: () => currentDate,
+  getNotebookName: () => activeNotebook()?.name ?? "Journal",
+  onStatus: (message, isError) => {
+    setSaveStatus(isError ? "error" : "idle");
+    saveStateEl.textContent = message;
+    if (!isError) {
+      setTimeout(() => {
+        if (saveStateEl.textContent === message) setSaveStatus("idle");
+      }, 3000);
+    }
+  },
+});
+
+searchBtnEl.addEventListener("click", () => {
+  openSearch();
+});
+
+exportPdfBtnEl.addEventListener("click", () => {
+  void exportCurrentEntryPdf();
+});
+
 watchSystemMode(() => {
   if (currentMode === "auto") applyTheme(currentThemeId, currentMode);
 });
@@ -588,12 +622,19 @@ const OVERLAY_IDS = [
   "nb-settings-overlay",
   "prompt-overlay",
   "context-menu",
+  "search-overlay",
 ];
 
 window.addEventListener("keydown", (event) => {
+  // Ctrl/Cmd+F opens search (works even when other overlays are open).
+  if ((event.ctrlKey || event.metaKey) && event.key === "f") {
+    event.preventDefault();
+    openSearch();
+    return;
+  }
   if (
     shouldSkipShortcut(event, {
-      isPopoverOpen: () => !shelfPopEl.hidden || isCalPickerOpen(),
+      isPopoverOpen: () => !shelfPopEl.hidden || isCalPickerOpen() || isSearchOpen(),
       isDialogOpen: () => {
         if (!confirmOverlayEl.hidden) return true;
         return OVERLAY_IDS.some((id) => {
