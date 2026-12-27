@@ -10,11 +10,12 @@ import type { EditorView } from "@tiptap/pm/view";
  *   positioned on the sheet ("placed").
  * - Blocks without it keep normal document flow, so existing entries stay
  *   readable and migrate organically.
- * - Placed blocks come only from an explicit move: dropping an image or a
- *   sketch at a point. Clicks on empty sheet space stay with ProseMirror,
- *   which places the caret in the nearest text instead of adding a block.
- * - Enter at the end of a placed block stacks the new block below it
- *   (x inherited, y advanced by the previous block's rendered height).
+ * - A block becomes placed by an explicit move (dropping an image or a
+ *   sketch at a point) or by Enter at the end of a placed block, which
+ *   stacks the new block below it (x inherited, y advanced by the previous
+ *   block's rendered height).
+ * - Clicks on empty sheet space stay with ProseMirror, which puts the caret
+ *   in the nearest text instead of adding a block.
  */
 
 export const freeformKey = new PluginKey("freeformSheet");

@@ -252,7 +252,7 @@ async function openDate(date: string): Promise<void> {
 
 /* --- notebook shelf --------------------------------------------------------- */
 
-let newNotebookCover = "kraft";
+let newNotebookCover: string = DEFAULT_COVER;
 
 function renderShelfPopover(): void {
   renderShelf(shelfGridEl, notebooks, activeNotebookId, {
@@ -339,23 +339,18 @@ shelfFormEl.addEventListener("submit", (event) => {
   void createNotebook(name, newNotebookCover, newNotebookEmoji).then(async (meta) => {
     notebooks = await fetchNotebooks();
     shelfNameEl.value = "";
-    syncCoverChoices(DEFAULT_COVER);
     renderShelfPopover();
     await switchNotebook(meta.id);
     shelfPopEl.hidden = true;
   });
 });
 
-function syncCoverChoices(selected: string): void {
-  newNotebookCover = renderCoverChoices(shelfCoversEl, {
-    selected,
-    onChange: (cover) => {
-      newNotebookCover = cover;
-    },
-  });
-}
-
-syncCoverChoices(DEFAULT_COVER);
+newNotebookCover = renderCoverChoices(shelfCoversEl, {
+  selected: newNotebookCover,
+  onChange: (cover) => {
+    newNotebookCover = cover;
+  },
+});
 
 let newNotebookEmoji: string | null = null;
 {
