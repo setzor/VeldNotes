@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => path,
 }));
 import { createEditor, loadContent } from "./editor";
-import { parsePos, placeNewBlock } from "./freeform";
+import { parsePos } from "./freeform";
 
 describe("freeform sheet", () => {
   it("parses positions", () => {
@@ -16,19 +16,26 @@ describe("freeform sheet", () => {
     expect(parsePos("garbage")).toBeNull();
   });
 
-  it("places a new block at a clicked position and focuses it", () => {
+  it("adds nothing when empty sheet space is clicked", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const editor = createEditor(host, "", { onUpdate: () => {} });
     const view = editor.view;
-    placeNewBlock(view, 240, 130);
-    const doc = editor.getJSON();
-    const placed = doc.content?.find(
-      (n) => n.attrs?.freeformPos === "240,130",
-    );
-    expect(placed).toBeDefined();
-    expect(placed?.type).toBe("paragraph");
-    expect(view.hasFocus()).toBe(true);
+    editor.commands.insertContent("only what I typed");
+    const before = JSON.stringify(editor.getJSON());
+
+    const event = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 40,
+      clientY: 400,
+    });
+    view.dom.dispatchEvent(event);
+
+    expect(JSON.stringify(editor.getJSON())).toBe(before);
+    expect(editor.getText()).toBe("only what I typed");
+    const placed = editor.getJSON().content?.filter((n) => n.attrs?.freeformPos);
+    expect(placed).toHaveLength(0);
     editor.destroy();
   });
 
@@ -37,7 +44,10 @@ describe("freeform sheet", () => {
     document.body.appendChild(host);
     const editor = createEditor(host, "", { onUpdate: () => {} });
     const view = editor.view;
-    placeNewBlock(view, 60, 40);
+    editor
+      .chain()
+      .insertContent({ type: "paragraph", attrs: { freeformPos: "60,40" } })
+      .run();
     const doc = view.state.doc;
     let placedOffset = 0;
     doc.forEach((node, offset) => {
@@ -55,7 +65,10 @@ describe("freeform sheet", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const editor = createEditor(host, "", { onUpdate: () => {} });
-    placeNewBlock(editor.view, 100, 200);
+    editor
+      .chain()
+      .insertContent({ type: "paragraph", attrs: { freeformPos: "100,200" } })
+      .run();
     const saved = JSON.stringify(editor.getJSON());
     editor.destroy();
 
@@ -98,7 +111,10 @@ describe("sheet growth", () => {
     document.body.appendChild(host);
     const editor = createEditor(host, "", { onUpdate: () => {} });
     const view = editor.view;
-    placeNewBlock(view, 100, 2000);
+    editor
+      .chain()
+      .insertContent({ type: "paragraph", attrs: { freeformPos: "100,2000" } })
+      .run();
     const sheet = view.dom as HTMLElement;
     const set = sheet.style.getPropertyValue("--sheet-min-height");
     expect(set).toContain("px");
