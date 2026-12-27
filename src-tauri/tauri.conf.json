@@ -38,7 +38,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU3MTZDQzM0MTRGMTkzNzkKUldSNWsvRVVOTXdXNS9Vd2NRdGlONHFBZmpxSEhRbG1sbVY4NHlzSUVqSC9HR1IxYUpKMUxwQUIK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ1NENBNzM4RDMyMEFFOTkKUldTWnJpRFRPS2RNMWROUk96WlR5TWdCb1IyclpmZ3NTVkZYM2V5WS9LZk5DR2tya3gyWi9iME0K",
       "endpoints": [
         "https://github.com/setzor/VeldNotes/releases/latest/download/latest.json"
       ],
