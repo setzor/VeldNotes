@@ -147,19 +147,20 @@ before installing:
 Updates are signed with a minisign keypair; the app verifies the signature
 before installing anything.
 
-### First-time setup (required before the first signed release)
+### Signing keys
 
-The `plugins.updater.pubkey` currently committed in `src-tauri/tauri.conf.json`
-was generated in a development sandbox whose private key was **not** retained.
-Replace it with your own keypair before cutting a release:
+Updates are signed with a minisign keypair. The public key lives in
+`src-tauri/tauri.conf.json` → `plugins.updater.pubkey`; the private key is stored
+as the `TAURI_SIGNING_PRIVATE_KEY` GitHub Actions **repository secret** (never
+committed). To rotate the keypair:
 
 ```bash
 pnpm tauri signer generate -w ~/.tauri/veldnotes.key
 # 1. copy the contents of ~/.tauri/veldnotes.key.pub into
 #    src-tauri/tauri.conf.json -> plugins.updater.pubkey
-# 2. add the contents of ~/.tauri/veldnotes.key as the GitHub Actions secret
-#    TAURI_SIGNING_PRIVATE_KEY (Settings → Secrets → Actions)
-#    (optionally TAURI_SIGNING_PRIVATE_KEY_PASSWORD if you set a password)
+# 2. update the TAURI_SIGNING_PRIVATE_KEY repository secret with the contents
+#    of ~/.tauri/veldnotes.key (Settings → Secrets → Actions)
+#    (add TAURI_SIGNING_PRIVATE_KEY_PASSWORD too if you set a password)
 ```
 
 **Back up the private key somewhere safe.** If it is lost, existing installs
@@ -167,11 +168,12 @@ can never receive signed updates again.
 
 ### Cutting a release
 
-Push a `v*` tag. `.github/workflows/release.yml` builds every target with
+Push a `v*` tag whose version matches `src-tauri/tauri.conf.json`.
+`.github/workflows/release.yml` builds every target with
 `createUpdaterArtifacts` enabled (injected via `--config`, so local/CI builds
-never require the key), uploads the artifacts and their `.sig` signatures, then
-`scripts/generate-latest-json.mjs` assembles `latest.json` (version, notes,
-per-platform download URLs + signatures) and uploads it to the release.
+never require the key). `tauri-action` signs the updater artifacts, uploads the
+installers and their `.sig` signatures, and **auto-generates `latest.json`**
+(version, notes, and per-platform/per-installer download URLs + signatures).
 Publish the draft release and the update goes live.
 
 To build a signed installer locally:
