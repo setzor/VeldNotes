@@ -69,31 +69,6 @@ jobs:
           prerelease: false
           args: --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
-      - name: Upload updater signatures
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          shopt -s nullglob
-          sigs=(src-tauri/target/release/bundle/*/*.sig)
-          if [ ${#sigs[@]} -gt 0 ]; then
-            gh release upload "${{ github.ref_name }}" "${sigs[@]}" --clobber
-          fi
-
-  updater-manifest:
-    needs: release
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Generate and upload latest.json
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/generate-latest-json.mjs "${{ github.ref_name }}"
-
   flatpak:
     runs-on: ubuntu-24.04
     steps:
