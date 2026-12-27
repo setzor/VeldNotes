@@ -6,7 +6,8 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::entry;
 use crate::media;
-use crate::store::{NotebookMeta, Store, TodoItem};
+use crate::pdf;
+use crate::store::{NotebookMeta, SearchResult, Store, TodoItem};
 
 pub struct AppState {
     pub store: Mutex<Store>,
@@ -315,5 +316,44 @@ pub fn media_path(
         s.resolve_media(&notebook, &reference)
             .map(|p| p.to_string_lossy().into_owned())
             .ok_or_else(|| "media not found".to_string())
+    })
+}
+
+#[tauri::command(async)]
+pub fn search_entries(
+    state: State<'_, AppState>,
+    notebook: String,
+    query: String,
+) -> Result<Vec<SearchResult>, String> {
+    with_store(&state, |s| {
+        s.search_entries(&notebook, &query)
+            .map_err(|e| e.to_string())
+    })
+}
+
+#[tauri::command(async)]
+pub fn export_entry_pdf(
+    state: State<'_, AppState>,
+    notebook: String,
+    date: String,
+    path: String,
+) -> Result<(), String> {
+    let date = entry::parse_date(&date).map_err(|e| e.to_string())?;
+    let out_path = PathBuf::from(&path);
+    with_store(&state, |s| {
+        let content = s
+            .read_entry(&notebook, &date)
+            .map_err(|e| e.to_string())?
+            .unwrap_or_default();
+        if content.trim().is_empty() {
+            return Err("no entry content to export".to_string());
+        }
+        let notebooks = s.list_notebooks().map_err(|e| e.to_string())?;
+        let notebook_name = notebooks
+            .iter()
+            .find(|n| n.id == notebook)
+            .map(|n| n.name.clone())
+            .unwrap_or_else(|| notebook.clone());
+        pdf::render_entry_pdf(&content, &date, &notebook_name, &out_path)
     })
 }

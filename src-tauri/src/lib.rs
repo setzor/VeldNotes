@@ -1,6 +1,7 @@
 mod commands;
 mod entry;
 mod media;
+mod pdf;
 mod perf;
 mod store;
 
@@ -11,6 +12,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let state = commands::init_state(app.handle()).map_err(std::io::Error::other)?;
             app.manage(state);
@@ -38,6 +40,8 @@ pub fn run() {
             commands::save_media,
             commands::media_path,
             commands::read_media,
+            commands::search_entries,
+            commands::export_entry_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running VeldNotes");

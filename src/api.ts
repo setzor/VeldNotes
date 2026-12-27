@@ -199,3 +199,23 @@ export function mediaDataUrl(data: Uint8Array, mime: string): string {
   }
   return `data:${mime};base64,${btoa(binary)}`;
 }
+
+export interface SearchResult {
+  date: string;
+  snippet: string;
+}
+
+export function searchEntries(
+  notebook: string,
+  query: string,
+): Promise<SearchResult[]> {
+  return invoke<SearchResult[]>("search_entries", { notebook, query });
+}
+
+export function exportEntryPdf(
+  notebook: string,
+  date: string,
+  path: string,
+): Promise<void> {
+  return invoke<void>("export_entry_pdf", { notebook, date, path });
+}
