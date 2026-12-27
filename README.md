@@ -143,7 +143,7 @@ src-tauri/            Rust core (Tauri commands, storage, media)
 src/                  TypeScript frontend (thin UI layer)
   main.ts             boot: one bootstrap command, then reveal + today's page
   editor.ts           TipTap editor + expressive formatting + canvas block
-  freeform.ts         placed blocks: a dropped image or sketch keeps its x/y
+  freeform.ts         placed blocks: dropped media and stacked text keep x/y
   typography.ts       per-selection font family/size marks
   legacyMarkdown.ts   one-time import of old Markdown entries
   canvas.ts           free-form canvas editor overlay (Excalidraw, MIT)

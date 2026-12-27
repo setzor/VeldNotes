@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
+import { coverColors, DEFAULT_COVER, renderCoverChoices } from "./shelf";
 
 describe("cover dot picker", () => {
-  it("selects the cover it was given", async () => {
-    const { renderCoverChoices } = await import("./shelf");
+  it("selects the cover it was given", () => {
     const host = document.createElement("div");
     const returned = renderCoverChoices(host, { selected: "dusk" });
     const active = Array.from(host.querySelectorAll<HTMLElement>(".cover-dot")).filter((d) =>
@@ -13,8 +13,7 @@ describe("cover dot picker", () => {
     expect(active.map((d) => d.title)).toEqual(["Dusk"]);
   });
 
-  it("reports a click to the caller so its value cannot go stale", async () => {
-    const { renderCoverChoices } = await import("./shelf");
+  it("reports a click to the caller so its value cannot go stale", () => {
     const host = document.createElement("div");
     const onChange = vi.fn();
     const atRender = renderCoverChoices(host, { selected: "kraft", onChange });
@@ -29,10 +28,7 @@ describe("cover dot picker", () => {
     expect(atRender).toBe("kraft");
   });
 
-  it("falls back to the default cover for an unknown stored value", async () => {
-    const { coverColors, DEFAULT_COVER, renderCoverChoices } = await import(
-      "./shelf"
-    );
+  it("falls back to the default cover for an unknown stored value", () => {
     const host = document.createElement("div");
     const returned = renderCoverChoices(host, { selected: "purple" });
     const active = Array.from(host.querySelectorAll<HTMLElement>(".cover-dot")).filter(
