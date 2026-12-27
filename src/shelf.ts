@@ -61,6 +61,15 @@ export function coverLabel(cover: string): string {
   return COVER_STYLES.find((c) => c.id === cover)?.label ?? "Kraft";
 }
 
+/** The cover a notebook gets when nothing (or nothing valid) is chosen. */
+export const DEFAULT_COVER: string = COVER_STYLES[0].id;
+
+/** Map any stored cover value onto a style the picker and swatches can show,
+ * so a dot is always selected and matches the colour actually painted. */
+export function normalizeCover(cover: string): string {
+  return COVER_STYLES.some((c) => c.id === cover) ? cover : DEFAULT_COVER;
+}
+
 const LAST_KEY = "veldnotes.lastNotebook";
 
 export function loadLastNotebook(): string {
@@ -165,13 +174,25 @@ export function renderShelf(
   }
 }
 
-export function renderCoverChoices(container: HTMLElement): string {
-  let selected = COVER_STYLES[0].id as string;
+export interface CoverChoiceOptions {
+  /** Style to show as selected. Unknown values fall back to DEFAULT_COVER. */
+  selected?: string;
+  onChange?: (cover: string) => void;
+}
+
+/** Render the cover dots and return the style currently selected. Callers that
+ * need the live value (rather than the one they passed in) should read it from
+ * `onChange`, since a click changes the selection without a re-render. */
+export function renderCoverChoices(
+  container: HTMLElement,
+  options: CoverChoiceOptions = {},
+): string {
+  let selected = normalizeCover(options.selected ?? DEFAULT_COVER);
   container.textContent = "";
   for (const style of COVER_STYLES) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "cover-dot";
+    b.className = "cover-dot" + (style.id === selected ? " active" : "");
     b.title = style.label;
     b.style.background = `linear-gradient(135deg, ${style.colors[0]}, ${style.colors[1]})`;
     b.addEventListener("click", () => {
@@ -180,8 +201,8 @@ export function renderCoverChoices(container: HTMLElement): string {
         .querySelectorAll(".cover-dot")
         .forEach((el) => el.classList.remove("active"));
       b.classList.add("active");
+      options.onChange?.(style.id);
     });
-    if (style.id === selected) b.classList.add("active");
     container.appendChild(b);
   }
   return selected;

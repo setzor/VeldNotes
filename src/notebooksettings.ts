@@ -4,7 +4,7 @@ import {
   setNotebookEmoji,
   type NotebookMeta,
 } from "./api";
-import { COVER_EMOJIS, COVER_STYLES, coverColors } from "./shelf";
+import { COVER_EMOJIS, COVER_STYLES, coverColors, normalizeCover } from "./shelf";
 import { loadSubtitleFor, saveSubtitleFor } from "./subtitle";
 
 export interface SettingsCallbacks {
@@ -80,7 +80,7 @@ let chosenEmoji: string | null = null;
 export function openNotebookSettings(nb: NotebookMeta): void {
   if (!dialogEl || !overlayEl) return;
   activeTarget = nb;
-  chosenCover = nb.cover;
+  chosenCover = normalizeCover(nb.cover);
   chosenEmoji = nb.emoji ?? null;
 
   const nameInput = dialogEl.querySelector<HTMLInputElement>("#nb-name")!;
