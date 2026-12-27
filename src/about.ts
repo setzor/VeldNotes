@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { openExternal } from "./api";
+import { promptForUpdate } from "./updater";
 
 const REPO = "setzor/VeldNotes";
 const REPO_URL = `https://github.com/${REPO}`;
@@ -39,7 +40,7 @@ export function installAbout(): void {
     <div id="about-update">Checking for updates&hellip;</div>
 
     <div id="nb-actions">
-      <button id="about-download" type="button" hidden>Download update</button>
+      <button id="about-download" type="button" hidden>Install update</button>
       <button id="about-close" type="button">Close</button>
     </div>
   `;
@@ -61,7 +62,7 @@ export function installAbout(): void {
   dialog
     .querySelector<HTMLButtonElement>("#about-download")
     ?.addEventListener("click", () => {
-      void openExternal(RELEASES_URL);
+      void promptForUpdate(() => void openExternal(RELEASES_URL));
     });
 
   window.addEventListener("keydown", (event) => {
