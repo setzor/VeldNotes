@@ -130,6 +130,58 @@ Each label reports count / min / median / p90 / max:
 | `edit.deletecheck`, `toolbar.update` | per-keystroke work that has to stay small |
 | `todo.refresh` | reloading the to-do panel |
 
+## 🔄 Auto-updates
+
+VeldNotes can update itself in place — no re-downloading installers. A few
+seconds after launch (and from the About dialog's **Install update** button)
+the app checks the signed update manifest at
+`releases/latest/download/latest.json`. When a newer version is found it asks
+before installing:
+
+- **Linux (AppImage):** the new AppImage replaces the old one and the app
+  restarts. (deb/rpm/Flatpak builds update through their package manager
+  instead.)
+- **Windows:** the app exits and the NSIS installer runs with a passive
+  progress bar, then relaunches.
+
+Updates are signed with a minisign keypair; the app verifies the signature
+before installing anything.
+
+### First-time setup (required before the first signed release)
+
+The `plugins.updater.pubkey` currently committed in `src-tauri/tauri.conf.json`
+was generated in a development sandbox whose private key was **not** retained.
+Replace it with your own keypair before cutting a release:
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/veldnotes.key
+# 1. copy the contents of ~/.tauri/veldnotes.key.pub into
+#    src-tauri/tauri.conf.json -> plugins.updater.pubkey
+# 2. add the contents of ~/.tauri/veldnotes.key as the GitHub Actions secret
+#    TAURI_SIGNING_PRIVATE_KEY (Settings → Secrets → Actions)
+#    (optionally TAURI_SIGNING_PRIVATE_KEY_PASSWORD if you set a password)
+```
+
+**Back up the private key somewhere safe.** If it is lost, existing installs
+can never receive signed updates again.
+
+### Cutting a release
+
+Push a `v*` tag. `.github/workflows/release.yml` builds every target with
+`createUpdaterArtifacts` enabled (injected via `--config`, so local/CI builds
+never require the key), uploads the artifacts and their `.sig` signatures, then
+`scripts/generate-latest-json.mjs` assembles `latest.json` (version, notes,
+per-platform download URLs + signatures) and uploads it to the release.
+Publish the draft release and the update goes live.
+
+To build a signed installer locally:
+
+```bash
+TAURI_SIGNING_PRIVATE_KEY=~/.tauri/veldnotes.key \
+  pnpm tauri build --bundles appimage \
+  --config '{"bundle":{"createUpdaterArtifacts":true}}'
+```
+
 ## 🗂️ Project structure
 
 ```

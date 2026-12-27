@@ -66,6 +66,7 @@ import { docHasContent } from "./entrycontent";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { installSearch, openSearch, isSearchOpen } from "./search";
 import { installExportPdf, exportCurrentEntryPdf } from "./exportpdf";
+import { installAutoUpdater } from "./updater";
 
 let currentDate = "";
 let todayStr = "";
@@ -618,6 +619,7 @@ const OVERLAY_IDS = [
   "prompt-overlay",
   "context-menu",
   "search-overlay",
+  "update-overlay",
 ];
 
 window.addEventListener("keydown", (event) => {
@@ -702,6 +704,7 @@ window.addEventListener("DOMContentLoaded", () => {
   void start().then(() => {
     endStartup();
     if (perfEnabled()) report();
+    installAutoUpdater();
   });
 });
 
